@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Step 5: License - 8KDVD Disc Builder</title>
+    <link rel="stylesheet" href="builder_common.css">
+</head>
+<body>
+    <script src="builder_common.js"></script>
+    <script>
+        document.write(createMenuBar());
+    </script>
+    <div class="wrapper">
+    <div class="container">
+        <div class="header">
+            <h1>Step 5: License & Protection</h1>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: 83.33%;"></div>
+        </div>
+
+        <div class="step-content">
+            <form id="licenseForm">
+                <div class="form-group">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="hasLicense" name="hasLicense">
+                        <label for="hasLicense">Enable License Protection (License: Yes)</label>
+                    </div>
+                </div>
+                <div id="licenseOptions" style="display: none;">
+                    <div class="form-group">
+                        <label for="licenseRegion">Region Code</label>
+                        <select id="licenseRegion" name="licenseRegion">
+                            <option value="1">Region 1 (USA, Canada)</option>
+                            <option value="2">Region 2 (Europe, Japan, Middle East)</option>
+                            <option value="3">Region 3 (Southeast Asia, South Korea)</option>
+                            <option value="4">Region 4 (Australia, New Zealand, Latin America)</option>
+                            <option value="5">Region 5 (Africa, Russia, India)</option>
+                            <option value="6">Region 6 (China)</option>
+                            <option value="7">Region 7 (Reserved)</option>
+                            <option value="8">Region 8 (International)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="licenseDRM">DRM Setting</label>
+                        <select id="licenseDRM" name="licenseDRM">
+                            <option value="Lock">Lock (DRM Enabled)</option>
+                            <option value="Unlock">Unlock (No DRM)</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="navigation">
+            <button type="button" class="btn btn-secondary" onclick="window.location.href='Step4_Subtitles.html'">Previous</button>
+            <button type="button" class="btn btn-secondary" onclick="loadProject()">Load Project</button>
+            <div style="flex: 1;"></div>
+            <button type="button" class="btn btn-primary" onclick="saveAndNext()">Next Step</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        document.getElementById('hasLicense').addEventListener('change', function() {
+            document.getElementById('licenseOptions').style.display = this.checked ? 'block' : 'none';
+        });
+
+        function saveAndNext() {
+            saveStepData(5, gatherStepData());
+                window.location.href = 'Step6_Editor.html';
+        }
+
+        function gatherStepData() {
+            return {
+                license: {
+                    enabled: document.getElementById('hasLicense').checked,
+                    region: document.getElementById('licenseRegion').value,
+                    drm: document.getElementById('licenseDRM').value
+                }
+            };
+        }
+
+        function loadStepData(data) {
+            if (data.license) {
+                const l = data.license;
+                document.getElementById('hasLicense').checked = l.enabled || false;
+                document.getElementById('licenseRegion').value = l.region || '1';
+                document.getElementById('licenseDRM').value = l.drm || 'Lock';
+                document.getElementById('hasLicense').dispatchEvent(new Event('change'));
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            loadProjectData();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8KDVD Web Launcher - Elephants Dream</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-image: url('background_8k.png');
+            background-size: cover;
+            background-position: center;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        #logo {
+            width: 15%;
+            margin-bottom: 20px;
+        }
+        #mainMenu, #settingsMenu, #chapterMenu {
+            text-align: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+        }
+        .menu-item {
+            font-size: 24px;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        .menu-item:hover {
+            color: #00ff00;
+        }
+        .selected {
+            color: #00ff00;
+        }
+        #videoContainer {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+        #videoPlayer {
+            max-width: 100%;
+            max-height: 80vh;
+        }
+    </style>
+</head>
+<body>
+    <img id="logo" src="logo.png" alt="8KDVD Logo">
+<div id="mainMenu">
+        <h1>Elephants Dream</h1>
+        <div class="menu-item" onclick="playMovie()">Play Movie</div>
+        <div class="menu-item" onclick="selectChapter()">Chapter Selection</div>
+        <div class="menu-item" onclick="showSettings()">Settings</div>
+        
+         <div class="menu-item" onclick="openCertificate()">Certificate and Social Links</div>
+        <div class="menu-item" onclick="window.open('https://8KDVD.hddvd-revived.com', '_blank')">FIND OUT MORE ABOUT 8KDVD</div>
+    </div>
+
+    <div id="settingsMenu" style="display: none;">
+        <h2>Settings</h2>
+        <div id="qualitySettings"></div>
+        <div class="menu-item" onclick="backToMainMenu()">Back to Main Menu</div>
+    </div>
+
+    <div id="chapterMenu" style="display: none;">
+        <h2>Chapter Selection</h2>
+        <div id="chapterList"></div>
+        <div class="menu-item" onclick="backToMainMenu()">Back to Main Menu</div>
+    </div>
+
+    <div id="videoContainer">
+        <video id="videoPlayer" controls>
+            <source src="" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+        <div class="menu-item" onclick="backToMainMenu()">Return to Main Menu</div>
+    </div>
+
+    <script>
+        let selectedQuality = "8K";
+
+        function init() {
+            updateQualitySettings();
+            loadVideo();
+        }
+
+        function loadVideo() {
+            const videoPlayer = document.getElementById('videoPlayer');
+            let streamType;
+            switch (selectedQuality) {
+                case "8K": streamType = "EVO8"; break;
+                case "4K": streamType = "EVO4"; break;
+                case "HD": streamType = "EVOH"; break;
+                case "3D": streamType = "3D4"; break;
+            }
+            videoPlayer.src = `../STREAM/PAYLOAD_01.${streamType}`;
+            videoPlayer.addEventListener('loadedmetadata', createChapterList);
+        }
+
+        function playMovie(startTime = 0) {
+            const videoContainer = document.getElementById('videoContainer');
+            const videoPlayer = document.getElementById('videoPlayer');
+            const mainMenu = document.getElementById('mainMenu');
+            const chapterMenu = document.getElementById('chapterMenu');
+            
+            videoPlayer.currentTime = startTime;
+            videoContainer.style.display = 'flex';
+            mainMenu.style.display = 'none';
+            chapterMenu.style.display = 'none';
+            document.getElementById('logo').style.display = 'none';
+            
+            videoPlayer.play().catch(e => {
+                console.error("Error playing video:", e);
+                alert("Error playing video. Please check the console for details.");
+            });
+            
+            console.log(`Playing movie in ${selectedQuality} from ${startTime} seconds`);
+        }
+
+        function selectQuality(quality) {
+            selectedQuality = quality;
+            updateQualitySettings();
+            loadVideo();
+            console.log(`Selected quality: ${quality}`);
+        }
+
+        function updateQualitySettings() {
+            const qualitySettings = document.getElementById('qualitySettings');
+            qualitySettings.innerHTML = `
+                <div class="menu-item ${selectedQuality === '8K' ? 'selected' : ''}" onclick="selectQuality('8K')">Select 8K Quality</div>
+                <div class="menu-item ${selectedQuality === '4K' ? 'selected' : ''}" onclick="selectQuality('4K')">Select 4K Quality</div>
+                <div class="menu-item ${selectedQuality === 'HD' ? 'selected' : ''}" onclick="selectQuality('HD')">Select HD Quality</div>
+                <div class="menu-item ${selectedQuality === '3D' ? 'selected' : ''}" onclick="selectQuality('3D')">Select 3D Quality</div>
+            `;
+        }
+
+        function createChapterList() {
+            const videoPlayer = document.getElementById('videoPlayer');
+            const totalDuration = videoPlayer.duration;
+            const numChapters = Math.ceil(totalDuration / 600); // One chapter every 10 minutes
+            const chapterList = document.getElementById('chapterList');
+            chapterList.innerHTML = '';
+            
+            for (let i = 0; i < numChapters; i++) {
+                const chapterStart = i * 600;
+                const chapterElement = document.createElement('div');
+                chapterElement.className = 'menu-item';
+                chapterElement.textContent = `Chapter ${i + 1}`;
+                chapterElement.onclick = () => playMovie(chapterStart);
+                chapterList.appendChild(chapterElement);
+            }
+        }
+
+        function selectChapter() {
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('chapterMenu').style.display = 'block';
+        }
+
+        function showSettings() {
+            document.getElementById('mainMenu').style.display = 'none';
+            document.getElementById('settingsMenu').style.display = 'block';
+        }
+
+        function backToMainMenu() {
+            document.getElementById('settingsMenu').style.display = 'none';
+            document.getElementById('chapterMenu').style.display = 'none';
+            document.getElementById('videoContainer').style.display = 'none';
+            document.getElementById('mainMenu').style.display = 'block';
+            document.getElementById('logo').style.display = 'block';
+            document.getElementById('videoPlayer').pause();
+        }
+  function openCertificate() {
+            window.open('../../CERTIFICATE/Certificate.html', '_blank');
+        }
+        // Initialize the page
+        init();
+    </script>
+</body>
+</html>

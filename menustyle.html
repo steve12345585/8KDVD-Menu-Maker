@@ -1,0 +1,154 @@
+To make the submenu collapse and expand only when a specific button (like "BUTTON 4") is clicked, we need to add a small JavaScript snippet and update the CSS to handle the "hidden" state.
+
+Here is the updated, single-file code. I have added a collapsed class and a simple script to toggle it.
+
+HTML
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8KDVD Interactive Menu</title>
+    <style>
+        :root {
+            --accent-orange: linear-gradient(to right, #f29a2e, #ce7210);
+            --glass-bg: rgba(0, 0, 0, 0.7);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #1a1a1a; 
+            font-family: 'Arial Narrow', sans-serif;
+            color: white;
+            overflow: hidden;
+        }
+
+        .dvd-container {
+            display: flex;
+            height: 100vh;
+            padding-left: 10%;
+            align-items: center;
+            background: linear-gradient(to right, rgba(0,0,0,0.8) 20%, transparent);
+        }
+
+        /* The Slant Effect */
+        .panel {
+            transform: skewX(-12deg);
+            background: var(--glass-bg);
+            border-right: 2px solid rgba(255,255,255,0.1);
+            height: 100%;
+            padding: 60px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        /* Un-skew the text */
+        .panel > * {
+            transform: skewX(12deg);
+        }
+
+        .master { width: 280px; z-index: 2; }
+
+        /* Hidden Submenu State */
+        .sub { 
+            width: 350px; 
+            background: rgba(255,255,255,0.05); 
+            backdrop-filter: blur(5px);
+            margin-left: -2px;
+            opacity: 1;
+        }
+
+        .sub.collapsed {
+            width: 0;
+            padding-left: 0;
+            padding-right: 0;
+            opacity: 0;
+            border-right: none;
+            pointer-events: none; /* Prevents clicking when hidden */
+        }
+
+        .logo-space {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px 20px;
+            margin: 5px 0;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #ddd;
+            text-align: right;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn.active {
+            background: var(--accent-orange);
+            color: white;
+            box-shadow: -5px 0 15px rgba(242, 154, 46, 0.6);
+        }
+
+        .sub-header { color: #f29a2e; font-weight: bold; margin-bottom: 20px; font-size: 20px; white-space: nowrap; }
+        ul { list-style: none; padding: 0; white-space: nowrap; }
+        li { padding: 12px 0; color: #bbb; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        li:hover { color: white; text-shadow: 0 0 8px white; }
+    </style>
+</head>
+<body>
+
+    <div class="dvd-container">
+        <div class="panel master">
+            <div class="logo-space">8KDVD<br>PROJECT</div>
+            <nav>
+                <button class="btn" onclick="toggleSub(false)">BUTTON 1</button>
+                <button class="btn" onclick="toggleSub(false)">BUTTON 2</button>
+                <button class="btn" onclick="toggleSub(false)">BUTTON 3</button>
+                <button class="btn" id="extras-btn" onclick="toggleSub(true)">BUTTON 4 (EXTRAS)</button>
+            </nav>
+        </div>
+
+        <div class="panel sub collapsed" id="sub-menu">
+            <div class="sub-header">SUB MENU 1 ▼</div>
+            <ul>
+                <li>ITEM 1</li>
+                <li>ITEM 2</li>
+                <li>ITEM 3</li>
+                <li>ITEM 4</li>
+                <li>ITEM 5</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function toggleSub(show) {
+            const subMenu = document.getElementById('sub-menu');
+            const buttons = document.querySelectorAll('.btn');
+            
+            // Remove active class from all buttons
+            buttons.forEach(b => b.classList.remove('active'));
+
+            if (show) {
+                subMenu.classList.remove('collapsed');
+                document.getElementById('extras-btn').classList.add('active');
+            } else {
+                subMenu.classList.add('collapsed');
+                // Optional: Add active class to whichever button was clicked
+                event.currentTarget.classList.add('active');
+            }
+        }
+    </script>
+
+</body>
+</html>

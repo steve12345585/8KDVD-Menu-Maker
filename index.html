@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8KDVD Menu Authoring Tool</title>
+    <link rel="stylesheet" href="builder_common.css">
+    <style>
+        .welcome-container {
+            max-width: 800px;
+            margin: 100px auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .welcome-header {
+            background: linear-gradient(to right, #f29a2e, #ce7210);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+        }
+        .welcome-header h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+        .welcome-header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        .welcome-content {
+            padding: 40px;
+            text-align: center;
+        }
+        .welcome-actions {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+        .welcome-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: left;
+        }
+        .welcome-info h3 {
+            margin-bottom: 10px;
+            color: #ce7210;
+        }
+    </style>
+</head>
+<body>
+    <div class="welcome-container">
+        <div class="welcome-header">
+            <h1>Welcome to the 8KDVD Menu Authoring Tool</h1>
+            <p>Create professional 8KDVD disc menus and structures</p>
+        </div>
+        <div class="welcome-content">
+            <div class="welcome-info">
+                <h3>About This Tool</h3>
+                <p>This tool guides you through creating a complete 8KDVD disc structure with:</p>
+                <ul style="text-align: left; margin-left: 20px;">
+                    <li>Certificate information and metadata</li>
+                    <li>Video configuration and quality settings</li>
+                    <li>Chapter navigation</li>
+                    <li>Subtitle support</li>
+                    <li>License and protection settings</li>
+                    <li>Interactive menu editor</li>
+                </ul>
+            </div>
+            <div class="welcome-actions">
+                <button class="btn btn-primary" onclick="startNewProject()">Start New Project</button>
+                <button class="btn btn-secondary" onclick="openExistingProject()">Open Existing Project</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="builder_common.js"></script>
+    <script>
+        function startNewProject() {
+            // Clear any existing project data
+            localStorage.removeItem('8KDM_TEMP');
+            localStorage.removeItem('8KDM_PROJECT_NAME');
+            window.location.href = 'Step1_Certificate.html';
+        }
+
+        function openExistingProject() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.8KDM';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    // Extract project name from filename (without extension)
+                    const projectName = file.name.replace('.8KDM', '');
+                    localStorage.setItem('8KDM_PROJECT_NAME', projectName);
+                    
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const parser = new DOMParser();
+                    const xmlDoc = parser.parseFromString(event.target.result, 'text/xml');
+                    
+                    // Check for parsing errors
+                    const parserError = xmlDoc.querySelector('parsererror');
+                    if (parserError) {
+                        alert('Error parsing XML file: ' + parserError.textContent);
+                        return;
+                    }
+                    
+                    const data = xmlToData(xmlDoc);
+                    localStorage.setItem('8KDM_TEMP', JSON.stringify(data));
+                    window.location.href = 'Step1_Certificate.html';
+                } catch (error) {
+                    console.error('Error loading project:', error);
+                    alert('Error loading project: ' + error.message);
+                }
+            };
+            reader.onerror = function() {
+                alert('Error reading file');
+            };
+            reader.readAsText(file);
+                }
+            };
+            input.click();
+        }
+    </script>
+</body>
+</html>

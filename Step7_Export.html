@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Step 7: Export Disc - 8KDVD Disc Builder</title>
+    <link rel="stylesheet" href="builder_common.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+    <script src="builder_common.js"></script>
+    <script>
+        document.write(createMenuBar());
+    </script>
+    <div class="wrapper">
+    <div class="container">
+        <div class="header">
+            <h1>Step 7: Export Disc Structure</h1>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: 100%;"></div>
+        </div>
+
+        <div class="step-content">
+            <div class="form-group">
+                <p>This will generate a complete 8KDVD disc structure based on your project data.</p>
+                <p><strong>Note:</strong> You will need to add your video files to the STREAM folder after export.</p>
+                <div style="color: #d9534f; background: #f8d7da; padding: 10px; border-radius: 5px; border: 1px solid #f5c6cb; margin-top: 10px;">
+                    <strong>Windows Security:</strong> Windows may block downloaded files. If you see security warnings, right-click the file → Properties → click "Unblock" → OK. The batch file will attempt to unblock files automatically.
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <button type="button" class="btn btn-success" onclick="exportDisc()" style="padding: 15px 30px; font-size: 16px;">Export Disc Structure (ZIP)</button>
+            </div>
+            
+            <div class="form-group" style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #ddd;">
+                <h3 style="margin-bottom: 10px;">OR Download Batch Creator</h3>
+                <p style="color: #666; margin-bottom: 15px;">You can download the complete ZIP file above, or download a batch file that will create the disc structure on your Windows computer when you run it.</p>
+                <button type="button" class="btn btn-primary" onclick="exportBatchFile()" style="padding: 15px 30px; font-size: 16px;">Download Batch Creator</button>
+            </div>
+            
+            <div id="exportStatus" style="margin-top: 20px; padding: 15px; background: #f0f0f0; border-radius: 5px; display: none;">
+                <p id="exportMessage"></p>
+            </div>
+        </div>
+
+        <div class="navigation">
+            <button type="button" class="btn btn-secondary" onclick="window.location.href='Step6_Editor.html'">Previous</button>
+            <button type="button" class="btn btn-secondary" onclick="loadProject()">Load Project</button>
+            <div style="flex: 1;"></div>
+            <button type="button" class="btn btn-success" onclick="saveProject()">Save Project</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        // Static logo base64 - embedded directly to avoid CORS issues
+        // This will be populated by loading logo.png and converting to base64
+        let STATIC_LOGO_BASE64 = null;
+        
+        // Load logo as base64 on page load
+        (function() {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function() {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    STATIC_LOGO_BASE64 = canvas.toDataURL('image/png');
+                    console.log('Static logo loaded as base64');
+                } catch (e) {
+                    console.warn('Could not convert static logo to base64:', e);
+                }
+            };
+            img.onerror = function() {
+                // Try root logo.png
+                const img2 = new Image();
+                img2.onload = function() {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img2.width;
+                        canvas.height = img2.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img2, 0, 0);
+                        STATIC_LOGO_BASE64 = canvas.toDataURL('image/png');
+                        console.log('Static logo loaded as base64 from root');
+                    } catch (e) {
+                        console.warn('Could not convert root logo to base64:', e);
+                    }
+                };
+                img2.src = 'logo.png';
+            };
+            img.src = 'Sample/8KDVD_TS/ADV_OBJ/logo.png';
+        })();
+        
+        function gatherStepData() {
+            return {}; // No data to gather on export step
+        }
+
+        function loadStepData(data) {
+            // Nothing to load
+        }
+
+        function generateWebLauncherHTML(projectData) {
+            const menu = (projectData.editor && projectData.editor.menuStructure) || {};
+            const cert = projectData.certificate || {};
+            const video = projectData.video || {};
+            const chapters = projectData.chapters || [];
+            const subtitles = projectData.subtitles || [];
+            
+            // Get background image - use base64 directly if available
+            let bgImageCSS = 'url(\'background_8k.png\')';
+            if (menu.backgroundImage) {
+                if (menu.backgroundImage.startsWith('data:')) {
+                    // Base64 - use directly in CSS
+                    bgImageCSS = 'url(' + menu.backgroundImage + ')';
+                } else if (menu.backgroundImage.includes('Backgrounds/')) {
+                    const bgName = menu.backgroundImage.replace('Backgrounds/', '');
+                    bgImageCSS = 'url(\'' + bgName + '\')';
+                }
+            }
+            
+            let html = '<!DOCTYPE html>\n';
+            html += '<html lang="en">\n';
+            html += '<head>\n';
+            html += '    <meta charset="UTF-8">\n';
+            html += '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n';
+            html += '    <title>8KDVD Web Launcher - ' + escapeHTML(cert.title || 'Movie') + '</title>\n';
+            html += '    <style>\n';
+            html += '        body {\n';
+            html += '            font-family: Arial, sans-serif;\n';
+            html += '            background-image: ' + bgImageCSS + ';\n';
+            html += '            background-size: cover;\n';
+            html += '            background-position: center;\n';
+            html += '            color: #fff;\n';
+            html += '            margin: 0;\n';
+            html += '            overflow: hidden;\n';
+            html += '            height: 100vh;\n';
+            html += '        }\n';
+            html += '        #logo {\n';
+            html += '            position: absolute;\n';
+            html += '            top: 20px;\n';
+            html += '            left: 20px;\n';
+            html += '            width: 7.5%;\n';
+            html += '            z-index: 10;\n';
+            html += '        }\n';
+            html += '        .dvd-container {\n';
+            html += '            display: flex;\n';
+            html += '            width: 100%;\n';
+            html += '            height: 100vh;\n';
+            html += '            padding-left: 10%;\n';
+            html += '            align-items: center;\n';
+            html += '            justify-content: flex-start;\n';
+            html += '            background: linear-gradient(to right, rgba(0,0,0,0.8) 20%, transparent);\n';
+            html += '        }\n';
+            html += '        .panel {\n';
+            html += '            transform: skewX(-12deg);\n';
+            html += '            background: rgba(0, 0, 0, 0.7);\n';
+            html += '            border-right: 2px solid rgba(255,255,255,0.1);\n';
+            html += '            height: 100%;\n';
+            html += '            padding: 60px 40px;\n';
+            html += '            display: flex;\n';
+            html += '            flex-direction: column;\n';
+            html += '            justify-content: center;\n';
+            html += '            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);\n';
+            html += '            overflow: hidden;\n';
+            html += '        }\n';
+            html += '        .panel > * {\n';
+            html += '            transform: skewX(12deg);\n';
+            html += '        }\n';
+            html += '        .master { width: 280px; z-index: 2; }\n';
+            html += '        .sub { \n';
+            html += '            width: 350px; \n';
+            html += '            background: rgba(255,255,255,0.05); \n';
+            html += '            backdrop-filter: blur(5px);\n';
+            html += '            margin-left: -2px;\n';
+            html += '            opacity: 1;\n';
+            html += '        }\n';
+            html += '        .sub.collapsed {\n';
+            html += '            width: 0;\n';
+            html += '            padding-left: 0;\n';
+            html += '            padding-right: 0;\n';
+            html += '            opacity: 0;\n';
+            html += '            border-right: none;\n';
+            html += '            pointer-events: none;\n';
+            html += '        }\n';
+            html += '        .logo-space {\n';
+            html += '            font-size: 24px;\n';
+            html += '            font-weight: bold;\n';
+            html += '            margin-bottom: 40px;\n';
+            html += '            letter-spacing: 2px;\n';
+            html += '        }\n';
+            html += '        .btn {\n';
+            html += '            display: block;\n';
+            html += '            width: 100%;\n';
+            html += '            padding: 12px 20px;\n';
+            html += '            margin: 5px 0;\n';
+            html += '            background: rgba(255,255,255,0.1);\n';
+            html += '            border: none;\n';
+            html += '            color: #ddd;\n';
+            html += '            text-align: right;\n';
+            html += '            font-size: 18px;\n';
+            html += '            font-weight: bold;\n';
+            html += '            cursor: pointer;\n';
+            html += '            transition: all 0.2s ease;\n';
+            html += '        }\n';
+            html += '        .btn.active {\n';
+            html += '            background: linear-gradient(to right, #f29a2e, #ce7210);\n';
+            html += '            color: white;\n';
+            html += '            box-shadow: -5px 0 15px rgba(242, 154, 46, 0.6);\n';
+            html += '        }\n';
+            html += '        .sub-header { \n';
+            html += '            color: #f29a2e; \n';
+            html += '            font-weight: bold; \n';
+            html += '            margin-bottom: 20px; \n';
+            html += '            font-size: 20px; \n';
+            html += '            white-space: nowrap; \n';
+            html += '        }\n';
+            html += '        ul { \n';
+            html += '            list-style: none; \n';
+            html += '            padding: 0; \n';
+            html += '            white-space: nowrap; \n';
+            html += '        }\n';
+            html += '        li { \n';
+            html += '            padding: 12px 0; \n';
+            html += '            color: #bbb; \n';
+            html += '            cursor: pointer; \n';
+            html += '            border-bottom: 1px solid rgba(255,255,255,0.05); \n';
+            html += '        }\n';
+            html += '        li:hover { \n';
+            html += '            color: white; \n';
+            html += '            text-shadow: 0 0 8px white; \n';
+            html += '        }\n';
+            html += '        #videoContainer {\n';
+            html += '            display: none;\n';
+            html += '            position: fixed;\n';
+            html += '            top: 0;\n';
+            html += '            left: 0;\n';
+            html += '            width: 100vw;\n';
+            html += '            height: 100vh;\n';
+            html += '            background: #000;\n';
+            html += '            z-index: 10000;\n';
+            html += '            flex-direction: column;\n';
+            html += '            align-items: center;\n';
+            html += '            justify-content: center;\n';
+            html += '        }\n';
+            html += '        #videoControls {\n';
+            html += '            position: absolute;\n';
+            html += '            top: 20px;\n';
+            html += '            left: 20px;\n';
+            html += '            background: rgba(0,0,0,0.8);\n';
+            html += '            padding: 15px;\n';
+            html += '            border-radius: 10px;\n';
+            html += '            z-index: 10001;\n';
+            html += '            display: flex;\n';
+            html += '            gap: 15px;\n';
+            html += '            align-items: center;\n';
+            html += '            flex-wrap: wrap;\n';
+            html += '            opacity: 1;\n';
+            html += '            transition: opacity 0.3s ease;\n';
+            html += '        }\n';
+            html += '        #videoControls.hidden {\n';
+            html += '            opacity: 0;\n';
+            html += '            pointer-events: none;\n';
+            html += '        }\n';
+            html += '        #closeVideoBtn {\n';
+            html += '            position: absolute;\n';
+            html += '            top: 20px;\n';
+            html += '            right: 20px;\n';
+            html += '            width: 40px;\n';
+            html += '            height: 40px;\n';
+            html += '            background: rgba(255,255,255,0.2);\n';
+            html += '            border: 2px solid rgba(255,255,255,0.5);\n';
+            html += '            border-radius: 50%;\n';
+            html += '            color: white;\n';
+            html += '            font-size: 24px;\n';
+            html += '            font-weight: bold;\n';
+            html += '            cursor: pointer;\n';
+            html += '            z-index: 10001;\n';
+            html += '            display: flex;\n';
+            html += '            align-items: center;\n';
+            html += '            justify-content: center;\n';
+            html += '        }\n';
+            html += '        #urlModal, #certificateModal {\n';
+            html += '            display: none;\n';
+            html += '            position: fixed;\n';
+            html += '            top: 0;\n';
+            html += '            left: 0;\n';
+            html += '            width: 100vw;\n';
+            html += '            height: 100vh;\n';
+            html += '            background: rgba(0,0,0,0.95);\n';
+            html += '            z-index: 10000;\n';
+            html += '            flex-direction: column;\n';
+            html += '            align-items: center;\n';
+            html += '            justify-content: center;\n';
+            html += '        }\n';
+            html += '        #urlModalFrame {\n';
+            html += '            width: 95%;\n';
+            html += '            height: 95%;\n';
+            html += '            border: none;\n';
+            html += '            background: white;\n';
+            html += '            border-radius: 10px;\n';
+            html += '        }\n';
+            html += '        #certificateContent {\n';
+            html += '            width: 80%;\n';
+            html += '            height: 80%;\n';
+            html += '            background: white;\n';
+            html += '            border-radius: 10px;\n';
+            html += '            padding: 30px;\n';
+            html += '            overflow-y: auto;\n';
+            html += '            position: relative;\n';
+            html += '        }\n';
+            html += '        #closeUrlModalBtn {\n';
+            html += '            position: absolute;\n';
+            html += '            top: 20px;\n';
+            html += '            right: 20px;\n';
+            html += '            width: 40px;\n';
+            html += '            height: 40px;\n';
+            html += '            background: rgba(255,255,255,0.2);\n';
+            html += '            border: 2px solid rgba(255,255,255,0.5);\n';
+            html += '            border-radius: 50%;\n';
+            html += '            color: white;\n';
+            html += '            font-size: 24px;\n';
+            html += '            font-weight: bold;\n';
+            html += '            cursor: pointer;\n';
+            html += '            z-index: 10001;\n';
+            html += '            display: flex;\n';
+            html += '            align-items: center;\n';
+            html += '            justify-content: center;\n';
+            html += '        }\n';
+            html += '        #closeCertificateBtn {\n';
+            html += '            position: absolute;\n';
+            html += '            top: 15px;\n';
+            html += '            right: 15px;\n';
+            html += '            width: 35px;\n';
+            html += '            height: 35px;\n';
+            html += '            background: rgba(0,0,0,0.1);\n';
+            html += '            border: 2px solid rgba(0,0,0,0.3);\n';
+            html += '            border-radius: 50%;\n';
+            html += '            color: #333;\n';
+            html += '            font-size: 20px;\n';
+            html += '            font-weight: bold;\n';
+            html += '            cursor: pointer;\n';
+            html += '            z-index: 10001;\n';
+            html += '            display: flex;\n';
+            html += '            align-items: center;\n';
+            html += '            justify-content: center;\n';
+            html += '        }\n';
+            html += '    </style>\n';
+            html += '</head>\n';
+            html += '<body>\n';
+            html += '    <img id="logo" src="logo.png" alt="8KDVD Logo">\n';
+            html += '    <div class="dvd-container">\n';
+            html += '        <div class="panel master">\n';
+            html += '            <div class="logo-space">' + escapeHTML(menu.logoText || cert.title || '8KDVD PROJECT') + '</div>\n';
+            html += '            <nav>\n';
+            
+            // Generate buttons
+            menu.mainButtons.forEach(function(btn) {
+                const hasSubmenu = btn.hasSubmenu && menu.submenus[btn.id];
+                let onclickValue;
+                // Check for "More titles" button specifically - always open URL in new tab
+                if (btn.id === 'moretitles' || (btn.url && btn.url.trim())) {
+                    // Use default URL for moretitles if not set
+                    const urlToUse = (btn.id === 'moretitles' && (!btn.url || !btn.url.trim())) 
+                        ? 'https://global.hddvd-revived.com/product-category/movies/' 
+                        : btn.url;
+                    const escapedUrl = urlToUse.replace(/'/g, "\\'");
+                    onclickValue = "window.open('" + escapedUrl + "', '_blank')";
+                } else if (btn.id === 'play' || btn.text.toLowerCase().includes('play')) {
+                    onclickValue = 'playMovie(0)';
+                } else if (btn.id === 'license' || btn.text.toLowerCase().includes('license')) {
+                    onclickValue = 'openCertificateModal()';
+                } else {
+                    // Escape single quotes in button ID and use single quotes
+                    const escapedId = btn.id.replace(/'/g, "\\'");
+                    onclickValue = "toggleSub('" + escapedId + "', " + (hasSubmenu ? 'true' : 'false') + ", event)";
+                }
+                let buttonText = escapeHTML(btn.text);
+                if (btn.id === 'play' || btn.text.toLowerCase().includes('play')) {
+                    buttonText = buttonText + ' (8K)';
+                }
+                html += '                <button class="btn" onclick="' + onclickValue + '">' + buttonText + '</button>\n';
+            });
+            
+            html += '            </nav>\n';
+            html += '        </div>\n';
+            html += '        <div class="panel sub collapsed" id="sub-menu">\n';
+            html += '            <div class="sub-header" id="sub-header">Submenu ▼</div>\n';
+            html += '            <ul id="sub-menu-list"></ul>\n';
+            html += '        </div>\n';
+            html += '    </div>\n';
+            
+            // Video container
+            html += '    <div id="videoContainer">\n';
+            html += '        <button id="closeVideoBtn" onclick="backToMainMenu()">×</button>\n';
+            html += '        <div id="videoControls">\n';
+            html += '            <div style="display: flex; flex-direction: column; gap: 5px;">\n';
+            html += '                <label style="color: white; font-size: 12px;">Quality:</label>\n';
+            html += '                <select id="qualitySelect" onchange="changeQualityDuringPlayback()" style="padding: 5px 10px; border-radius: 5px; background: rgba(255,255,255,0.9);">\n';
+            html += '                    <option value="8K">8K</option>\n';
+            html += '                    <option value="4K">4K</option>\n';
+            html += '                    <option value="HD">HD</option>\n';
+            html += '                    <option value="3D">3D</option>\n';
+            html += '                </select>\n';
+            html += '            </div>\n';
+            html += '            <div style="display: flex; flex-direction: column; gap: 5px;">\n';
+            html += '                <label style="color: white; font-size: 12px;">Subtitles:</label>\n';
+            html += '                <select id="subtitleSelect" onchange="changeSubtitleDuringPlayback()" style="padding: 5px 10px; border-radius: 5px; background: rgba(255,255,255,0.9);">\n';
+            html += '                    <option value="off">Off</option>\n';
+            subtitles.forEach(function(sub) {
+                html += '                    <option value="' + escapeHTML(sub.code || sub.name) + '">' + escapeHTML(sub.name || sub.code) + '</option>\n';
+            });
+            html += '                </select>\n';
+            html += '            </div>\n';
+            html += '        </div>\n';
+            html += '        <video id="videoPlayer" controls style="width: 100%; height: 100%; object-fit: contain;"></video>\n';
+            html += '    </div>\n';
+            
+            // URL Modal
+            html += '    <div id="urlModal">\n';
+            html += '        <button id="closeUrlModalBtn" onclick="closeUrlModal()">×</button>\n';
+            html += '        <iframe id="urlModalFrame"></iframe>\n';
+            html += '    </div>\n';
+            
+            // Certificate Modal
+            html += '    <div id="certificateModal">\n';
+            html += '        <div id="certificateContent">\n';
+            html += '            <button id="closeCertificateBtn" onclick="closeCertificateModal()">×</button>\n';
+            html += '            <div id="certificateBody"></div>\n';
+            html += '        </div>\n';
+            html += '    </div>\n';
+            
+            // JavaScript
+            const scriptTagStart1 = '<sc';
+            const scriptTagStart2 = 'ript>';
+            html += '    ' + scriptTagStart1 + scriptTagStart2 + '\n';
+            html += '        let selectedQuality = "8K";\n';
+            html += '        let currentButtonId = null;\n';
+            html += '        let availableSubtitles = ' + JSON.stringify(subtitles) + ';\n';
+            html += '        let currentSubtitle = "off";\n';
+            html += '        \n';
+            html += '        const submenuData = {};\n';
+            menu.mainButtons.forEach(function(btn) {
+                if (btn.hasSubmenu && menu.submenus[btn.id]) {
+                    const submenu = menu.submenus[btn.id];
+                    const header = submenu.type === 'settings' ? 'Settings ▼' : submenu.type === 'chapters' ? 'Chapters ▼' : 'Submenu ▼';
+                    html += '        submenuData["' + btn.id + '"] = {\n';
+                    html += '            header: "' + escapeHTML(header) + '",\n';
+                    html += '            items: [\n';
+                    submenu.items.forEach(function(item) {
+                        html += '                { text: "' + escapeHTML(item.text).replace(/"/g, '\\"') + '" },\n';
+                    });
+                    html += '            ]\n';
+                    html += '        };\n';
+                }
+            });
+            
+            // Add all the JavaScript functions from the preview
+            html += generateMenuJavaScript(projectData);
+            
+            const scriptClose1 = '</sc';
+            const scriptClose2 = 'ript>';
+            html += '    ' + scriptClose1 + scriptClose2 + '\n';
+            html += '</body>\n';
+            html += '</html>';
+            
+            return html;
+        }
+
+        function generateMenuJavaScript(projectData) {
+            const chapters = projectData.chapters || [];
+            let js = '';
+            
+            js += '        function toggleSub(buttonId, show, event) {\n';
+            js += '            if (event) event.preventDefault();\n';
+            js += '            const subMenu = document.getElementById("sub-menu");\n';
+            js += '            const subHeader = document.getElementById("sub-header");\n';
+            js += '            const subList = document.getElementById("sub-menu-list");\n';
+            js += '            const buttons = document.querySelectorAll(".btn");\n';
+            js += '            const clickedButton = event ? event.currentTarget : document.querySelector(\'.btn[onclick*="\' + buttonId + \'"]\');\n';
+            js += '            \n';
+            js += '            // Check if this submenu is already open - if so, close it (toggle)\n';
+            js += '            const isCurrentlyOpen = subMenu && !subMenu.classList.contains("collapsed") && currentButtonId === buttonId;\n';
+            js += '            \n';
+            js += '            buttons.forEach(function(b) { b.classList.remove("active"); });\n';
+            js += '            \n';
+            js += '            if (isCurrentlyOpen) {\n';
+            js += '                // Close the submenu\n';
+            js += '                if (subMenu) subMenu.classList.add("collapsed");\n';
+            js += '                currentButtonId = null;\n';
+            js += '            } else if (show && subMenu && submenuData[buttonId]) {\n';
+            js += '                // Open the submenu\n';
+            js += '                currentButtonId = buttonId;\n';
+            js += '                const data = submenuData[buttonId];\n';
+            js += '                subHeader.textContent = data.header;\n';
+            js += '                subList.innerHTML = "";\n';
+            js += '                data.items.forEach(function(item, index) {\n';
+            js += '                    const li = document.createElement("li");\n';
+            js += '                    li.textContent = item.text;\n';
+            js += '                    li.onclick = function() { selectSubmenuItem(index); };\n';
+            js += '                    subList.appendChild(li);\n';
+            js += '                });\n';
+            js += '                subMenu.classList.remove("collapsed");\n';
+            js += '                if (clickedButton) clickedButton.classList.add("active");\n';
+            js += '            } else {\n';
+            js += '                // No submenu or invalid - just close\n';
+            js += '                if (subMenu) subMenu.classList.add("collapsed");\n';
+            js += '                currentButtonId = null;\n';
+            js += '            }\n';
+            js += '            \n';
+            js += '            if (clickedButton && !isCurrentlyOpen) clickedButton.classList.add("active");\n';
+            js += '        }\n';
+            
+            js += '        function selectSubmenuItem(index) {\n';
+            js += '            const subMenu = document.getElementById("sub-menu");\n';
+            js += '            const buttons = document.querySelectorAll(".btn");\n';
+            js += '            buttons.forEach(function(b) { b.classList.remove("active"); });\n';
+            js += '            if (subMenu) subMenu.classList.add("collapsed");\n';
+            js += '            if (currentButtonId && submenuData[currentButtonId]) {\n';
+            js += '                const data = submenuData[currentButtonId];\n';
+            js += '                const item = data.items[index];\n';
+            js += '                if (data.header.includes("Settings")) {\n';
+            js += '                    const qualityText = item.text.toLowerCase();\n';
+            js += '                    if (qualityText.includes("8k")) selectedQuality = "8K";\n';
+            js += '                    else if (qualityText.includes("4k")) selectedQuality = "4K";\n';
+            js += '                    else if (qualityText.includes("hd")) selectedQuality = "HD";\n';
+            js += '                    else if (qualityText.includes("3d")) selectedQuality = "3D";\n';
+            js += '                    updatePlayButtonText();\n';
+            js += '                } else if (data.header.includes("Chapters")) {\n';
+            js += '                    const chapterIndex = index;\n';
+            js += '                    if (chapters[chapterIndex]) {\n';
+            js += '                        const chapter = chapters[chapterIndex];\n';
+            js += '                        const time = parseChapterTime(chapter.time || "00:00:00");\n';
+            js += '                        playMovie(time);\n';
+            js += '                    } else {\n';
+            js += '                        playMovie(0);\n';
+            js += '                    }\n';
+            js += '                }\n';
+            js += '            }\n';
+            js += '        }\n';
+            
+            js += '        const chapters = ' + JSON.stringify(chapters) + ';\n';
+            js += '        function parseChapterTime(timeStr) {\n';
+            js += '            const parts = timeStr.split(":");\n';
+            js += '            return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + parseInt(parts[2] || 0);\n';
+            js += '        }\n';
+            
+            js += '        function updatePlayButtonText() {\n';
+            js += '            const playBtn = document.querySelector(".btn[onclick*=\\"playMovie\\"]");\n';
+            js += '            if (playBtn) playBtn.textContent = "Play Movie (" + selectedQuality + ")";\n';
+            js += '        }\n';
+            
+            js += '        function playMovie(startTime) {\n';
+            js += '            const videoContainer = document.getElementById("videoContainer");\n';
+            js += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            js += '            const qualitySelect = document.getElementById("qualitySelect");\n';
+            js += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            js += '            if (!videoContainer || !videoPlayer) return;\n';
+            js += '            if (qualitySelect) qualitySelect.value = selectedQuality;\n';
+            js += '            let streamType;\n';
+            js += '            switch (selectedQuality) {\n';
+            js += '                case "8K": streamType = "EVO8"; break;\n';
+            js += '                case "4K": streamType = "EVO4"; break;\n';
+            js += '                case "HD": streamType = "EVOH"; break;\n';
+            js += '                case "3D": streamType = "3D4"; break;\n';
+            js += '                default: streamType = "EVO8";\n';
+            js += '            }\n';
+            js += '            videoPlayer.src = "../STREAM/PAYLOAD_01." + streamType;\n';
+            js += '            if (startTime !== undefined) videoPlayer.currentTime = startTime;\n';
+            js += '            videoContainer.style.display = "flex";\n';
+            js += '            if (dvdContainer) dvdContainer.style.display = "none";\n';
+            js += '            videoPlayer.play().catch(function(e) { console.log("Video play error:", e); });\n';
+            js += '            setupVideoControls();\n';
+            js += '        }\n';
+            
+            js += '        function setupVideoControls() {\n';
+            js += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            js += '            const videoControls = document.getElementById("videoControls");\n';
+            js += '            const videoContainer = document.getElementById("videoContainer");\n';
+            js += '            if (!videoPlayer || !videoControls) return;\n';
+            js += '            function hideControls() { if (videoControls && !videoPlayer.paused) videoControls.classList.add("hidden"); }\n';
+            js += '            function showControls() { if (videoControls) videoControls.classList.remove("hidden"); }\n';
+            js += '            let controlsTimeout;\n';
+            js += '            function showControlsTemporary() {\n';
+            js += '                showControls();\n';
+            js += '                clearTimeout(controlsTimeout);\n';
+            js += '                controlsTimeout = setTimeout(function() { if (!videoPlayer.paused) hideControls(); }, 3000);\n';
+            js += '            }\n';
+            js += '            videoPlayer.addEventListener("play", hideControls);\n';
+            js += '            videoPlayer.addEventListener("pause", showControls);\n';
+            js += '            videoPlayer.addEventListener("playing", hideControls);\n';
+            js += '            if (videoContainer) videoContainer.addEventListener("mousemove", showControlsTemporary);\n';
+            js += '            if (videoPlayer.paused) showControls(); else hideControls();\n';
+            js += '        }\n';
+            
+            js += '        function changeQualityDuringPlayback() {\n';
+            js += '            const select = document.getElementById("qualitySelect");\n';
+            js += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            js += '            if (!select || !videoPlayer) return;\n';
+            js += '            const newQuality = select.value;\n';
+            js += '            const currentTime = videoPlayer.currentTime;\n';
+            js += '            selectedQuality = newQuality;\n';
+            js += '            let streamType;\n';
+            js += '            switch (selectedQuality) {\n';
+            js += '                case "8K": streamType = "EVO8"; break;\n';
+            js += '                case "4K": streamType = "EVO4"; break;\n';
+            js += '                case "HD": streamType = "EVOH"; break;\n';
+            js += '                case "3D": streamType = "3D4"; break;\n';
+            js += '                default: streamType = "EVO8";\n';
+            js += '            }\n';
+            js += '            videoPlayer.src = "../STREAM/PAYLOAD_01." + streamType;\n';
+            js += '            videoPlayer.addEventListener("loadedmetadata", function() {\n';
+            js += '                videoPlayer.currentTime = currentTime;\n';
+            js += '                videoPlayer.play().catch(function(e) { console.log("Quality change error:", e); });\n';
+            js += '            }, { once: true });\n';
+            js += '            if (currentSubtitle !== "off") setTimeout(changeSubtitleDuringPlayback, 500);\n';
+            js += '        }\n';
+            
+            js += '        function changeSubtitleDuringPlayback() {\n';
+            js += '            const select = document.getElementById("subtitleSelect");\n';
+            js += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            js += '            if (!select || !videoPlayer) return;\n';
+            js += '            currentSubtitle = select.value;\n';
+            js += '            const existingTracks = videoPlayer.querySelectorAll("track");\n';
+            js += '            existingTracks.forEach(function(track) { track.remove(); });\n';
+            js += '            if (currentSubtitle !== "off") {\n';
+            js += '                const subtitle = availableSubtitles.find(function(s) { return (s.code || s.name) === currentSubtitle; });\n';
+            js += '                if (subtitle) {\n';
+            js += '                    const track = document.createElement("track");\n';
+            js += '                    track.kind = "subtitles";\n';
+            js += '                    track.label = subtitle.name || subtitle.code;\n';
+            js += '                    track.srclang = subtitle.code || "en";\n';
+            js += '                    track.src = "../../subtitles/" + (subtitle.code || "en") + "/" + (subtitle.filename || (subtitle.code || "en") + ".srt");\n';
+            js += '                    track.default = true;\n';
+            js += '                    videoPlayer.appendChild(track);\n';
+            js += '                    if (videoPlayer.textTracks[0]) videoPlayer.textTracks[0].mode = "showing";\n';
+            js += '                }\n';
+            js += '            }\n';
+            js += '        }\n';
+            
+            js += '        function backToMainMenu() {\n';
+            js += '            const videoContainer = document.getElementById("videoContainer");\n';
+            js += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            js += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            js += '            if (videoContainer) videoContainer.style.display = "none";\n';
+            js += '            if (videoPlayer) { videoPlayer.pause(); videoPlayer.src = ""; }\n';
+            js += '            if (dvdContainer) dvdContainer.style.display = "flex";\n';
+            js += '            currentSubtitle = "off";\n';
+            js += '        }\n';
+            
+            js += '        function openUrlModal(url) {\n';
+            js += '            const modal = document.getElementById("urlModal");\n';
+            js += '            const frame = document.getElementById("urlModalFrame");\n';
+            js += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            js += '            if (!modal || !frame) return;\n';
+            js += '            frame.src = url;\n';
+            js += '            modal.style.display = "flex";\n';
+            js += '            if (dvdContainer) dvdContainer.style.display = "none";\n';
+            js += '        }\n';
+            
+            js += '        function closeUrlModal() {\n';
+            js += '            const modal = document.getElementById("urlModal");\n';
+            js += '            const frame = document.getElementById("urlModalFrame");\n';
+            js += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            js += '            if (modal) modal.style.display = "none";\n';
+            js += '            if (frame) frame.src = "about:blank";\n';
+            js += '            if (dvdContainer) dvdContainer.style.display = "flex";\n';
+            js += '        }\n';
+            
+            js += '        function openCertificateModal() {\n';
+            js += '            const modal = document.getElementById("certificateModal");\n';
+            js += '            const content = document.getElementById("certificateBody");\n';
+            js += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            js += '            if (!modal || !content) return;\n';
+            js += '            const certData = ' + JSON.stringify(projectData.certificate || {}) + ';\n';
+            js += '            let certHTML = \'<h1 style="color: #2c3e50; margin-top: 0; font-size: 28px; margin-bottom: 20px;">\' + (certData.title || "Certificate") + \' - Certificate</h1>\';\n';
+            js += '            certHTML += \'<div style="background-color: #f8f9fa; border: 1px solid #e9ecef; padding: 20px; margin-bottom: 25px; font-size: 14px; line-height: 1.8; color: #333;">\';\n';
+            js += '            certHTML += \'<h2 style="color: #2c3e50; margin-top: 0; font-size: 20px; margin-bottom: 15px;">Ownership and Protection Statement</h2>\';\n';
+            js += '            certHTML += \'<p style="margin-bottom: 15px; color: #333;">This certificate formally acknowledges that the film, including all related creative content such as script, direction, cinematography, editing, and all other artistic contributions, is the sole intellectual property of its respective creator(s) and production team, as listed below. The information provided here, including details about the film\\\'s budget, creators, official website, and social media accounts, constitutes the verified and authentic data of the production. These details reflect the official standing of the film as recognized by its production company and affiliates.</p>\';\n';
+            js += '            certHTML += \'<p style="margin-bottom: 15px; color: #333;">The unauthorized reproduction, distribution, or exhibition of this film, whether in physical or digital formats, is strictly forbidden. This includes but is not limited to sharing through unauthorized streaming platforms, torrents, downloads, or any other means of public or private redistribution. Any infringement on these rights, including illegal uploading or distribution without explicit permission from the rights holder, will be considered a violation of copyright law.</p>\';\n';
+            js += '            certHTML += \'<p style="margin-bottom: 0; color: #333;">Piracy of this film, or any attempts to bypass legal channels for its distribution, is a serious offense and may result in severe civil and criminal penalties. These may include but are not limited to substantial fines, legal damages, and imprisonment, as dictated by the Digital Millennium Copyright Act (DMCA), international copyright treaties, and other applicable national and international laws. All violators will be prosecuted to the fullest extent permissible under the law. The filmmakers and production company reserve the right to take immediate legal action to protect their intellectual property and pursue all available remedies.</p>\';\n';
+            js += '            certHTML += \'</div>\';\n';
+            js += '            if (certData) {\n';
+            js += '                certHTML += \'<div style="margin-bottom: 20px; font-size: 15px; line-height: 1.8;">\';\n';
+            js += '                if (certData.year) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Year:</strong> \' + escapeHTML(certData.year) + \'</p>\';\n';
+            js += '                if (certData.studio) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Studio:</strong> \' + escapeHTML(certData.studio) + \'</p>\';\n';
+            js += '                if (certData.director) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Director:</strong> \' + escapeHTML(certData.director) + \'</p>\';\n';
+            js += '                if (certData.producer) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Producer:</strong> \' + escapeHTML(certData.producer) + \'</p>\';\n';
+            js += '                if (certData.budget) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Budget:</strong> \' + escapeHTML(certData.budget) + \'</p>\';\n';
+            js += '                certHTML += \'</div>\';\n';
+            js += '                if (certData.links) {\n';
+            js += '                    certHTML += \'<div style="margin-top: 25px;"><h2 style="color: #2c3e50; font-size: 20px; margin-bottom: 15px;">Official Links</h2>\';\n';
+            js += '                    const linkLabels = { website: "Official Website", twitter: "Twitter", facebook: "Facebook", youtube: "YouTube", tmdb: "TMDB", snipesearch: "SnipeSearch Movies", snipesocial: "SnipeSocial", imdb: "IMDb" };\n';
+            js += '                    for (let key in certData.links) {\n';
+            js += '                        if (certData.links[key]) {\n';
+            js += '                            certHTML += \'<a href="\' + escapeHTML(certData.links[key]) + \'" target="_blank" style="display: inline-block; margin-right: 15px; margin-bottom: 8px; color: #3498db; text-decoration: none; font-size: 15px; padding: 5px 0;">\' + (linkLabels[key] || key) + \'</a>\';\n';
+            js += '                        }\n';
+            js += '                    }\n';
+            js += '                    certHTML += \'</div>\';\n';
+            js += '                }\n';
+            js += '            }\n';
+            js += '            content.innerHTML = certHTML;\n';
+            js += '            modal.style.display = "flex";\n';
+            js += '            if (dvdContainer) dvdContainer.style.display = "none";\n';
+            js += '        }\n';
+            
+            js += '        function closeCertificateModal() {\n';
+            js += '            const modal = document.getElementById("certificateModal");\n';
+            js += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            js += '            if (modal) modal.style.display = "none";\n';
+            js += '            if (dvdContainer) dvdContainer.style.display = "flex";\n';
+            js += '        }\n';
+            
+            js += '        function escapeHTML(str) {\n';
+            js += '            if (!str) return \'\';\n';
+            js += '            const div = document.createElement("div");\n';
+            js += '            div.textContent = str;\n';
+            js += '            return div.innerHTML;\n';
+            js += '        }\n';
+            
+            js += '        window.addEventListener("load", function() { updatePlayButtonText(); });\n';
+            
+            return js;
+        }
+
+        function generateIndexXML(projectData) {
+            const cert = projectData.certificate || {};
+            const menu = (projectData.editor && projectData.editor.menuStructure) || {};
+            let xml = '<?xml version="1.0" encoding="utf-8"?>\n';
+            xml += '<eightkdvdmenu xmlns="https://8kdvd.hddvd-revived.com/eightkdvd/2023/menu">\n';
+            xml += '  <head xmlns="">\n';
+            xml += '    <title>' + escapeXML(cert.title || '8KDVD Project') + ' - 8KDVD Main Menu</title>\n';
+            // Use base64 image directly if available
+            let xmlBgImage = 'url(\'background_8k.png\')';
+            if (menu.backgroundImage) {
+                if (menu.backgroundImage.startsWith('data:')) {
+                    xmlBgImage = 'url(' + menu.backgroundImage + ')';
+                } else if (menu.backgroundImage.includes('Backgrounds/')) {
+                    const bgName = menu.backgroundImage.replace('Backgrounds/', '');
+                    xmlBgImage = 'url(\'' + bgName + '\')';
+                }
+            }
+            xml += '    <style>body { background-image: ' + xmlBgImage + '; background-size: cover; }\n';
+            xml += '.menu-item { font-size: 48px; color: white; cursor: pointer; }</style>\n';
+            const cdataStart = '<![CDATA[';
+            const scriptOpen1 = '<sc';
+            const scriptOpen2 = 'ript>';
+            xml += '    ' + scriptOpen1 + scriptOpen2 + cdataStart + '\n';
+            xml += 'let selectedQuality = "8K";\n';
+            xml += 'function showSettings() {\n';
+            xml += '  try {\n';
+            xml += '    let settingsMenu = \'<div id="settingsMenu">\';\n';
+            xml += '    settingsMenu += \'<div class="menu-item">Quality: <span id="qualitySettingIndicator">\' + selectedQuality + \'</span></div>\';\n';
+            xml += '    settingsMenu += \'<div class="menu-item" onclick="selectQuality(\\\'8K\\\')">Set to 8K</div>\';\n';
+            xml += '    settingsMenu += \'<div class="menu-item" onclick="selectQuality(\\\'4K\\\')">Set to 4K</div>\';\n';
+            xml += '    settingsMenu += \'<div class="menu-item" onclick="selectQuality(\\\'HD\\\')">Set to HD</div>\';\n';
+            xml += '    settingsMenu += \'<div class="menu-item" onclick="selectQuality(\\\'3D\\\')">Set to 3D</div>\';\n';
+            xml += '    settingsMenu += \'<div class="menu-item" onclick="toggleSubtitles()">Subtitles: <span id="subtitlesIndicator">Off</span></div>\';\n';
+            xml += '    settingsMenu += \'<div class="menu-item" onclick="changeLanguage()">Audio Language</div>\';\n';
+            xml += '    settingsMenu += \'<div class="menu-item" onclick="closeSettings()">Back to Main Menu</div>\';\n';
+            xml += '    settingsMenu += \'</div>\';\n';
+            xml += '    document.getElementById(\'mainMenu\').style.display = \'none\';\n';
+            xml += '    document.body.insertAdjacentHTML(\'beforeend\', settingsMenu);\n';
+            xml += '    console.log("Showing settings menu");\n';
+            xml += '  } catch (error) {\n';
+            xml += '    console.error("Error showing settings menu:", error);\n';
+            xml += '  }\n';
+            xml += '}\n';
+            const cdataEnd = ']]>';
+            const scriptTagEnd1 = '</sc';
+            const scriptTagEnd2 = 'ript>';
+            xml += cdataEnd + scriptTagEnd1 + scriptTagEnd2 + '\n';
+            xml += '  </head>\n';
+            xml += '  <body xmlns="">\n';
+            xml += '    <div id="mainMenu">\n';
+            if (menu.mainButtons) {
+                menu.mainButtons.forEach(function(btn) {
+                    if (btn.id === 'play' || btn.text.toLowerCase().includes('play')) {
+                        xml += '      <div class="menu-item" onclick="playMovie()">Play Movie (<span id="qualityIndicator">8K</span>)</div>\n';
+                    } else if (btn.hasSubmenu && menu.submenus[btn.id] && menu.submenus[btn.id].type === 'settings') {
+                        xml += '      <div class="menu-item" onclick="showSettings()">Settings</div>\n';
+                    } else if (btn.hasSubmenu && menu.submenus[btn.id] && menu.submenus[btn.id].type === 'chapters') {
+                        xml += '      <div class="menu-item" onclick="selectChapter()">Chapter Selection</div>\n';
+                    } else if (btn.id === 'license' || btn.text.toLowerCase().includes('license')) {
+                        xml += '      <div class="menu-item" onclick="openCertificate()">Certificate and Social Links</div>\n';
+                    } else if (btn.url) {
+                        xml += '      <div class="menu-item" onclick="window.open(\'' + escapeXML(btn.url) + '\', \'_blank\')">' + escapeXML(btn.text) + '</div>\n';
+                    } else {
+                        xml += '      <div class="menu-item">' + escapeXML(btn.text) + '</div>\n';
+                    }
+                });
+            }
+            xml += '    </div>\n';
+            xml += '  </body>\n';
+            xml += '</eightkdvdmenu>';
+            return xml;
+        }
+
+        function generateChaptersXML(projectData) {
+            const chapters = projectData.chapters || [];
+            let xml = '<?xml version="1.0" encoding="utf-8"?>\n';
+            xml += '<chapters>\n';
+            chapters.forEach(function(ch) {
+                xml += '  <chapter>\n';
+                xml += '    <title>' + escapeXML(ch.title || 'Chapter') + '</title>\n';
+                xml += '    <time>' + escapeXML(ch.time || '00:00:00') + '</time>\n';
+                xml += '  </chapter>\n';
+            });
+            if (chapters.length === 0) {
+                xml += '  <chapter>\n';
+                xml += '    <title>Chapter 1</title>\n';
+                xml += '    <time>00:00:00</time>\n';
+                xml += '  </chapter>\n';
+            }
+            xml += '</chapters>';
+            return xml;
+        }
+
+        function generatePlaylistM3U8(projectData) {
+            const video = projectData.video || {};
+            const qualities = video.qualities || ['EVO8', 'EVO4', 'EVOH'];
+            const payloadName = video.payloadName || 'PAYLOAD_01';
+            
+            let m3u8 = '#EXTM3U\n';
+            m3u8 += '#EXT-X-VERSION:4\n';
+            m3u8 += '#EXT-X-MEDIA-SEQUENCE:0\n';
+            m3u8 += '#EXT-X-PLAYLIST-TYPE:VOD\n\n';
+            
+            if (qualities.includes('EVO8')) {
+                m3u8 += '#EXT-X-STREAM-INF:BANDWIDTH=100000000,RESOLUTION=7680x4320\n';
+                m3u8 += '../STREAM/' + payloadName + '.EVO8\n\n';
+            }
+            if (qualities.includes('EVO4')) {
+                m3u8 += '#EXT-X-STREAM-INF:BANDWIDTH=20000000,RESOLUTION=3840x2160\n';
+                m3u8 += '../STREAM/' + payloadName + '.EVO4\n\n';
+            }
+            if (qualities.includes('EVOH')) {
+                m3u8 += '#EXT-X-STREAM-INF:BANDWIDTH=10000000,RESOLUTION=1920x1080\n';
+                m3u8 += '../STREAM/' + payloadName + '.EVOH\n\n';
+            }
+            if (qualities.includes('3D4')) {
+                m3u8 += '#EXT-X-STREAM-INF:BANDWIDTH=20000000,RESOLUTION=3840x2160\n';
+                m3u8 += '../STREAM/' + payloadName + '.3D4\n\n';
+            }
+            
+            return m3u8;
+        }
+
+        function generateCertificateHTML(projectData) {
+            const cert = projectData.certificate || {};
+            let html = '<!DOCTYPE html>\n';
+            html += '<html lang="en">\n';
+            html += '<head>\n';
+            html += '    <meta charset="UTF-8">\n';
+            html += '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n';
+            html += '    <title>Certificate - ' + escapeHTML(cert.title || 'Movie') + '</title>\n';
+            html += '    <style>\n';
+            html += '        body {\n';
+            html += '            font-family: Arial, sans-serif;\n';
+            html += '            line-height: 1.6;\n';
+            html += '            color: #333;\n';
+            html += '            max-width: 800px;\n';
+            html += '            margin: 0 auto;\n';
+            html += '            padding: 20px;\n';
+            html += '        }\n';
+            html += '        h1, h2 { color: #2c3e50; }\n';
+            html += '        .info { margin-bottom: 10px; }\n';
+            html += '        .links { margin-top: 20px; }\n';
+            html += '        .links a {\n';
+            html += '            display: inline-block;\n';
+            html += '            margin-right: 10px;\n';
+            html += '            color: #3498db;\n';
+            html += '            text-decoration: none;\n';
+            html += '        }\n';
+            html += '        .links a:hover { text-decoration: underline; }\n';
+            html += '        .statement {\n';
+            html += '            background-color: #f8f9fa;\n';
+            html += '            border: 1px solid #e9ecef;\n';
+            html += '            padding: 15px;\n';
+            html += '            margin-bottom: 20px;\n';
+            html += '            font-size: 0.9em;\n';
+            html += '        }\n';
+            html += '    </style>\n';
+            html += '</head>\n';
+            html += '<body>\n';
+            html += '    <h1>' + escapeHTML(cert.title || 'Movie') + ' - Certificate</h1>\n';
+            html += '    <div class="statement">\n';
+            html += '        <h2>Ownership and Protection Statement</h2>\n';
+            html += '        <p>This certificate formally acknowledges that the film, including all related creative content such as script, direction, cinematography, editing, and all other artistic contributions, is the sole intellectual property of its respective creator(s) and production team, as listed below. The information provided here, including details about the film\'s budget, creators, official website, and social media accounts, constitutes the verified and authentic data of the production. These details reflect the official standing of the film as recognized by its production company and affiliates.</p>\n';
+            html += '        <p>The unauthorized reproduction, distribution, or exhibition of this film, whether in physical or digital formats, is strictly forbidden. This includes but is not limited to sharing through unauthorized streaming platforms, torrents, downloads, or any other means of public or private redistribution. Any infringement on these rights, including illegal uploading or distribution without explicit permission from the rights holder, will be considered a violation of copyright law.</p>\n';
+            html += '        <p>Piracy of this film, or any attempts to bypass legal channels for its distribution, is a serious offense and may result in severe civil and criminal penalties. These may include but are not limited to substantial fines, legal damages, and imprisonment, as dictated by the Digital Millennium Copyright Act (DMCA), international copyright treaties, and other applicable national and international laws. All violators will be prosecuted to the fullest extent permissible under the law. The filmmakers and production company reserve the right to take immediate legal action to protect their intellectual property and pursue all available remedies.</p>\n';
+            html += '    </div>\n';
+            html += '    <div class="info">\n';
+            if (cert.year) html += '        <p><strong>Year:</strong> ' + escapeHTML(cert.year) + '</p>\n';
+            if (cert.studio) html += '        <p><strong>Studio:</strong> ' + escapeHTML(cert.studio) + '</p>\n';
+            if (cert.director) html += '        <p><strong>Director:</strong> ' + escapeHTML(cert.director) + '</p>\n';
+            if (cert.producer) html += '        <p><strong>Producer:</strong> ' + escapeHTML(cert.producer) + '</p>\n';
+            if (cert.budget) html += '        <p><strong>Budget:</strong> ' + escapeHTML(cert.budget) + '</p>\n';
+            html += '    </div>\n';
+            if (cert.links) {
+                html += '    <div class="links">\n';
+                html += '        <h2>Official Links</h2>\n';
+                const linkLabels = { website: "Official Website", twitter: "Twitter", facebook: "Facebook", youtube: "YouTube", tmdb: "TMDB", snipesearch: "SnipeSearch Movies", snipesocial: "SnipeSocial", imdb: "IMDb" };
+                for (let key in cert.links) {
+                    if (cert.links[key]) {
+                        const label = linkLabels[key] || key;
+                        html += '        <a href="' + escapeHTML(cert.links[key]) + '" target="_blank">' + escapeHTML(label) + '</a>\n';
+                    }
+                }
+                html += '    </div>\n';
+            }
+            html += '</body>\n';
+            html += '</html>';
+            return html;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function escapeXML(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;')
+                     .replace(/</g, '&lt;')
+                     .replace(/>/g, '&gt;')
+                     .replace(/"/g, '&quot;')
+                     .replace(/'/g, '&apos;');
+        }
+
+        async function exportDisc() {
+            try {
+                const statusDiv = document.getElementById('exportStatus');
+                const messageP = document.getElementById('exportMessage');
+                statusDiv.style.display = 'block';
+                messageP.textContent = 'Loading project data...';
+                
+                // Get project data
+                const saved = localStorage.getItem('8KDM_TEMP');
+                if (!saved) {
+                    messageP.textContent = 'Error: No project data found. Please complete all steps first.';
+                    messageP.style.color = 'red';
+                    return;
+                }
+                
+                const projectData = JSON.parse(saved);
+                const projectName = getProjectName() || '8KDVD_Project';
+                
+                messageP.textContent = 'Creating ZIP file...';
+                
+                // Create ZIP
+                const zip = new JSZip();
+                
+                // Create folder structure
+                const advObj = zip.folder('8KDVD_TS/ADV_OBJ');
+                const clipinf = zip.folder('8KDVD_TS/CLIPINF');
+                const playlist = zip.folder('8KDVD_TS/PLAYLIST');
+                const stream = zip.folder('8KDVD_TS/STREAM');
+                const certificate = zip.folder('CERTIFICATE');
+                const subtitles = zip.folder('subtitles');
+                const licenseinfo = zip.folder('LICENSEINFO');
+                
+                // Generate weblauncher.html
+                const weblauncherHTML = generateWebLauncherHTML(projectData);
+                advObj.file('weblauncher.html', weblauncherHTML);
+                
+                // Generate index.xml
+                const indexXML = generateIndexXML(projectData);
+                advObj.file('index.xml', indexXML);
+                
+                // Use static logo base64 (loaded on page load) or from project data
+                messageP.textContent = 'Including logo...';
+                let logoBase64ToUse = null;
+                
+                // Get menu data for both logo and background image handling
+                const menuData = (projectData.editor && projectData.editor.menuStructure) || {};
+                
+                // Try static logo first (loaded on page load)
+                if (STATIC_LOGO_BASE64 && STATIC_LOGO_BASE64.startsWith('data:')) {
+                    logoBase64ToUse = STATIC_LOGO_BASE64;
+                }
+                // Fallback to project data
+                else {
+                    if (menuData.logoBase64 && menuData.logoBase64.startsWith('data:')) {
+                        logoBase64ToUse = menuData.logoBase64;
+                    }
+                }
+                
+                // Convert base64 to blob and add to ZIP
+                if (logoBase64ToUse) {
+                    try {
+                        const base64Data = logoBase64ToUse.split(',')[1];
+                        const byteCharacters = atob(base64Data);
+                        const byteNumbers = new Array(byteCharacters.length);
+                        for (let i = 0; i < byteCharacters.length; i++) {
+                            byteNumbers[i] = byteCharacters.charCodeAt(i);
+                        }
+                        const byteArray = new Uint8Array(byteNumbers);
+                        const logoBlob = new Blob([byteArray], { type: 'image/png' });
+                        advObj.file('logo.png', logoBlob);
+                        licenseinfo.file('logo.png', logoBlob);
+                        messageP.textContent = 'Logo included in ZIP (base64).';
+                    } catch (e) {
+                        console.warn('Could not convert logo base64 to blob:', e);
+                        messageP.textContent = 'Note: Logo will be included by the batch file.';
+                    }
+                } else {
+                    messageP.textContent = 'Note: Logo will be included by the batch file.';
+                }
+                
+                // Handle background image
+                if (menuData.backgroundImage) {
+                    if (menuData.backgroundImage.startsWith('data:')) {
+                        // Base64 image - convert to blob
+                        const base64Data = menuData.backgroundImage.split(',')[1];
+                        const byteCharacters = atob(base64Data);
+                        const byteNumbers = new Array(byteCharacters.length);
+                        for (let i = 0; i < byteCharacters.length; i++) {
+                            byteNumbers[i] = byteCharacters.charCodeAt(i);
+                        }
+                        const byteArray = new Uint8Array(byteNumbers);
+                        const blob = new Blob([byteArray], { type: 'image/png' });
+                        advObj.file('background_8k.png', blob);
+                    } else if (menuData.backgroundImage.includes('Backgrounds/')) {
+                        // Try to load from Backgrounds folder
+                        try {
+                            const bgResponse = await fetch(menuData.backgroundImage);
+                            if (bgResponse.ok) {
+                                const bgBlob = await bgResponse.blob();
+                                advObj.file('background_8k.png', bgBlob);
+                            }
+                        } catch (e) {
+                            console.warn('Could not load background image:', e);
+                        }
+                    }
+                }
+                
+                // Generate chapters.xml
+                const chaptersXML = generateChaptersXML(projectData);
+                clipinf.file('chapters.xml', chaptersXML);
+                
+                // Generate main.m3u8
+                const playlistM3U8 = generatePlaylistM3U8(projectData);
+                playlist.file('main.m3u8', playlistM3U8);
+                
+                // Create placeholder SRT file
+                stream.file('PAYLOAD_01.SRT', '# Subtitle file placeholder\n');
+                
+                // Generate Certificate.html
+                const certHTML = generateCertificateHTML(projectData);
+                certificate.file('Certificate.html', certHTML);
+                
+                // Copy subtitles (if any files were uploaded, we'd need to handle that)
+                // For now, just create the folder structure
+                const subtitleData = projectData.subtitles || [];
+                subtitleData.forEach(function(sub) {
+                    const subFolder = subtitles.folder(sub.code || 'en');
+                    subFolder.file((sub.filename || (sub.code || 'en') + '.srt'), '# Subtitle file: ' + (sub.name || sub.code) + '\n');
+                });
+                
+                // Copy LICENSEINFO logo - skip fetch due to CORS, will be handled by batch file
+                // Note: Logo will need to be copied from Sample/LICENSEINFO/logo.png manually
+                // or use the batch file which will copy it automatically
+                
+                // Create Universal_web_launcher.html
+                let universalLauncher = '<!DOCTYPE html>\n';
+                universalLauncher += '<html>\n';
+                universalLauncher += '<head>\n';
+                universalLauncher += '    <meta charset="UTF-8">\n';
+                universalLauncher += '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n';
+                universalLauncher += '    <title>Launch 8KDVD</title>\n';
+                universalLauncher += '</head>\n';
+                universalLauncher += '<body>\n';
+                const scriptStart1 = '<sc';
+                const scriptStart2 = 'ript type="text/javascript">';
+                universalLauncher += '    ' + scriptStart1 + scriptStart2 + '\n';
+                universalLauncher += '        window.location.href = "./8KDVD_TS/ADV_OBJ/weblauncher.html";\n';
+                const scriptEnd1 = '</sc';
+                const scriptEnd2 = 'ript>';
+                universalLauncher += '    ' + scriptEnd1 + scriptEnd2 + '\n';
+                universalLauncher += '</body>\n';
+                universalLauncher += '</html>';
+                zip.file('Universal_web_launcher.html', universalLauncher);
+                
+                // Create Launch_8KDVD_Windows.bat
+                const batchFile = '@echo off\nstart "" ".\\8KDVD_TS\\ADV_OBJ\\weblauncher.html"';
+                zip.file('Launch_8KDVD_Windows.bat', batchFile);
+                
+                messageP.textContent = 'Generating ZIP file...';
+                
+                // Generate and download ZIP
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(zipBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = projectName + '_8KDVD_Disc.zip';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                messageP.textContent = 'Export complete! ZIP file downloaded. IMPORTANT: Due to browser security (file:// protocol), logo files cannot be automatically included in ZIP. Please copy logo.png from Sample/8KDVD_TS/ADV_OBJ/ to both 8KDVD_TS/ADV_OBJ/ and LICENSEINFO/ folders, OR use the batch file which handles this automatically.';
+                messageP.style.color = 'green';
+                
+            } catch (error) {
+                console.error('Export error:', error);
+                const messageP = document.getElementById('exportMessage');
+                messageP.textContent = 'Error during export: ' + error.message;
+                messageP.style.color = 'red';
+            }
+        }
+
+        function exportBatchFile() {
+            try {
+                const statusDiv = document.getElementById('exportStatus');
+                const messageP = document.getElementById('exportMessage');
+                statusDiv.style.display = 'block';
+                messageP.textContent = 'Preparing batch file...';
+                
+                // Get project data
+                const saved = localStorage.getItem('8KDM_TEMP');
+                if (!saved) {
+                    messageP.textContent = 'Error: No project data found. Please complete all steps first.';
+                    messageP.style.color = 'red';
+                    return;
+                }
+                
+                const projectData = JSON.parse(saved);
+                const projectName = getProjectName() || '8KDVD_Project';
+                
+                // Generate batch file content
+                // Use base64 encoding to avoid quote escaping issues
+                const projectDataBase64 = btoa(unescape(encodeURIComponent(saved)));
+                
+                // Generate all file contents
+                const weblauncherHTML = generateWebLauncherHTML(projectData);
+                const indexXML = generateIndexXML(projectData);
+                const chaptersXML = generateChaptersXML(projectData);
+                const m3u8 = generatePlaylistM3U8(projectData);
+                const certHTML = generateCertificateHTML(projectData);
+                
+                let universalLauncher = '<!DOCTYPE html>\n';
+                universalLauncher += '<html>\n';
+                universalLauncher += '<head>\n';
+                universalLauncher += '    <meta charset="UTF-8">\n';
+                universalLauncher += '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n';
+                universalLauncher += '    <title>Launch 8KDVD</title>\n';
+                universalLauncher += '</head>\n';
+                universalLauncher += '<body>\n';
+                const scriptStart1 = '<sc';
+                const scriptStart2 = 'ript type="text/javascript">';
+                universalLauncher += '    ' + scriptStart1 + scriptStart2 + '\n';
+                universalLauncher += '        window.location.href = "./8KDVD_TS/ADV_OBJ/weblauncher.html";\n';
+                const scriptEnd1 = '</sc';
+                const scriptEnd2 = 'ript>';
+                universalLauncher += '    ' + scriptEnd1 + scriptEnd2 + '\n';
+                universalLauncher += '</body>\n';
+                universalLauncher += '</html>';
+                
+                // Create PowerShell script content
+                let psScript = '# 8KDVD Disc Structure Generator\n';
+                psScript += '# Generated by 8KDVD Menu Builder\n\n';
+                psScript += '$ErrorActionPreference = "Stop"\n\n';
+                psScript += '# Decode project data\n';
+                psScript += '$projectDataBase64 = @\'\n';
+                psScript += projectDataBase64 + '\n';
+                psScript += '\'@\n';
+                psScript += '$projectData = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($projectDataBase64))\n';
+                psScript += '$json = $projectData | ConvertFrom-Json\n';
+                psScript += '$menu = $json.editor.menuStructure\n';
+                psScript += '$cert = $json.certificate\n';
+                psScript += '$chapters = $json.chapters\n';
+                psScript += '$subtitles = $json.subtitles\n';
+                psScript += '$video = $json.video\n\n';
+                
+                // Add file contents as base64
+                psScript += '# File contents (base64 encoded)\n';
+                psScript += '$weblauncherBase64 = @\'\n';
+                psScript += btoa(unescape(encodeURIComponent(weblauncherHTML))) + '\n';
+                psScript += '\'@\n';
+                psScript += '$indexXMLBase64 = @\'\n';
+                psScript += btoa(unescape(encodeURIComponent(indexXML))) + '\n';
+                psScript += '\'@\n';
+                psScript += '$chaptersXMLBase64 = @\'\n';
+                psScript += btoa(unescape(encodeURIComponent(chaptersXML))) + '\n';
+                psScript += '\'@\n';
+                psScript += '$m3u8Base64 = @\'\n';
+                psScript += btoa(unescape(encodeURIComponent(m3u8))) + '\n';
+                psScript += '\'@\n';
+                psScript += '$certHTMLBase64 = @\'\n';
+                psScript += btoa(unescape(encodeURIComponent(certHTML))) + '\n';
+                psScript += '\'@\n';
+                psScript += '$universalBase64 = @\'\n';
+                psScript += btoa(unescape(encodeURIComponent(universalLauncher))) + '\n';
+                psScript += '\'@\n\n';
+                
+                // Write files
+                psScript += '# Write files\n';
+                psScript += 'Write-Host "Creating files..."\n';
+                psScript += '[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($weblauncherBase64)) | Out-File -FilePath "8KDVD_TS\\ADV_OBJ\\weblauncher.html" -Encoding UTF8 -NoNewline\n';
+                psScript += '[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($indexXMLBase64)) | Out-File -FilePath "8KDVD_TS\\ADV_OBJ\\index.xml" -Encoding UTF8 -NoNewline\n';
+                psScript += '[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($chaptersXMLBase64)) | Out-File -FilePath "8KDVD_TS\\CLIPINF\\chapters.xml" -Encoding UTF8 -NoNewline\n';
+                psScript += '[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($m3u8Base64)) | Out-File -FilePath "8KDVD_TS\\PLAYLIST\\main.m3u8" -Encoding UTF8 -NoNewline\n';
+                psScript += '[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($certHTMLBase64)) | Out-File -FilePath "CERTIFICATE\\Certificate.html" -Encoding UTF8 -NoNewline\n';
+                psScript += '[System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($universalBase64)) | Out-File -FilePath "Universal_web_launcher.html" -Encoding UTF8 -NoNewline\n\n';
+                
+                // Copy logos and handle background
+                psScript += '# Copy logos\n';
+                psScript += 'if (Test-Path "Sample\\8KDVD_TS\\ADV_OBJ\\logo.png") {\n';
+                psScript += '    Copy-Item "Sample\\8KDVD_TS\\ADV_OBJ\\logo.png" "8KDVD_TS\\ADV_OBJ\\logo.png" -Force\n';
+                psScript += '    Copy-Item "Sample\\8KDVD_TS\\ADV_OBJ\\logo.png" "LICENSEINFO\\logo.png" -Force\n';
+                psScript += '    Write-Host "Logo files copied."\n';
+                psScript += '}\n\n';
+                
+                // Handle background image
+                psScript += '# Handle background image\n';
+                psScript += 'if ($menu.backgroundImage -and $menu.backgroundImage.StartsWith("data:")) {\n';
+                psScript += '    $base64 = $menu.backgroundImage.Split(",")[1]\n';
+                psScript += '    $bytes = [System.Convert]::FromBase64String($base64)\n';
+                psScript += '    [System.IO.File]::WriteAllBytes("8KDVD_TS\\ADV_OBJ\\background_8k.png", $bytes)\n';
+                psScript += '    Write-Host "Background image created."\n';
+                psScript += '}\n\n';
+                
+                // Create subtitle files
+                psScript += '# Create subtitle files\n';
+                psScript += 'foreach ($sub in $subtitles) {\n';
+                psScript += '    $langCode = if ($sub.code) { $sub.code } else { $sub.name }\n';
+                psScript += '    if ($langCode) {\n';
+                psScript += '        $dir = "subtitles\\$langCode"\n';
+                psScript += '        if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }\n';
+                psScript += '        if ($sub.content) {\n';
+                psScript += '            $sub.content | Out-File -FilePath "$dir\\$langCode.srt" -Encoding UTF8\n';
+                psScript += '            Write-Host "Created subtitle: $langCode"\n';
+                psScript += '        }\n';
+                psScript += '    }\n';
+                psScript += '}\n\n';
+                
+                // Create launch batch file
+                psScript += '# Create launch batch file\n';
+                psScript += '@echo off\r\nstart "" ".\\8KDVD_TS\\ADV_OBJ\\weblauncher.html" | Out-File -FilePath "Launch_8KDVD_Windows.bat" -Encoding ASCII\n\n';
+                
+                psScript += 'Write-Host "Disc structure created successfully!" -ForegroundColor Green\n';
+                
+                // Base64 encode the PowerShell script
+                const psScriptBase64 = btoa(unescape(encodeURIComponent(psScript)));
+                
+                // Create batch file that extracts and runs the PowerShell script
+                let batchContent = '@echo off\n';
+                batchContent += 'echo Creating 8KDVD Disc Structure...\n';
+                batchContent += 'echo.\n';
+                batchContent += 'echo NOTE: Windows may show security warnings. This is normal for downloaded files.\n';
+                batchContent += 'echo If files are blocked, right-click the file, select Properties, and click "Unblock".\n';
+                batchContent += 'echo.\n';
+                batchContent += '\n';
+                batchContent += 'REM Create folder structure\n';
+                batchContent += 'if not exist "8KDVD_TS\\ADV_OBJ" mkdir "8KDVD_TS\\ADV_OBJ"\n';
+                batchContent += 'if not exist "8KDVD_TS\\CLIPINF" mkdir "8KDVD_TS\\CLIPINF"\n';
+                batchContent += 'if not exist "8KDVD_TS\\PLAYLIST" mkdir "8KDVD_TS\\PLAYLIST"\n';
+                batchContent += 'if not exist "8KDVD_TS\\STREAM" mkdir "8KDVD_TS\\STREAM"\n';
+                batchContent += 'if not exist "CERTIFICATE" mkdir "CERTIFICATE"\n';
+                batchContent += 'if not exist "LICENSEINFO" mkdir "LICENSEINFO"\n';
+                batchContent += 'if not exist "subtitles" mkdir "subtitles"\n';
+                batchContent += '\n';
+                batchContent += 'REM Extract and run PowerShell script\n';
+                batchContent += 'powershell.exe -ExecutionPolicy Bypass -NoProfile -Command "';
+                batchContent += '$scriptBase64 = @\'' + psScriptBase64 + '\'@; ';
+                batchContent += '$script = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($scriptBase64)); ';
+                batchContent += 'Invoke-Expression $script; ';
+                batchContent += 'Write-Host ""; ';
+                batchContent += 'Write-Host "Unblocking created files..." -ForegroundColor Yellow; ';
+                batchContent += 'Get-ChildItem -Path "8KDVD_TS" -Recurse -File | ForEach-Object { Unblock-File -Path $_.FullName -ErrorAction SilentlyContinue }; ';
+                batchContent += 'Get-ChildItem -Path "CERTIFICATE" -Recurse -File | ForEach-Object { Unblock-File -Path $_.FullName -ErrorAction SilentlyContinue }; ';
+                batchContent += 'Get-ChildItem -Path "LICENSEINFO" -Recurse -File | ForEach-Object { Unblock-File -Path $_.FullName -ErrorAction SilentlyContinue }; ';
+                batchContent += 'Get-ChildItem -Path "subtitles" -Recurse -File | ForEach-Object { Unblock-File -Path $_.FullName -ErrorAction SilentlyContinue }; ';
+                batchContent += 'if (Test-Path "Universal_web_launcher.html") { Unblock-File -Path "Universal_web_launcher.html" -ErrorAction SilentlyContinue }; ';
+                batchContent += 'if (Test-Path "Launch_8KDVD_Windows.bat") { Unblock-File -Path "Launch_8KDVD_Windows.bat" -ErrorAction SilentlyContinue }; ';
+                batchContent += 'Write-Host "Files unblocked." -ForegroundColor Green';
+                batchContent += '"\n';
+                batchContent += '\n';
+                batchContent += 'echo.\n';
+                batchContent += 'echo Disc structure creation complete!\n';
+                batchContent += 'echo You can now add your video files to the 8KDVD_TS\\STREAM folder.\n';
+                batchContent += 'pause\n';
+                
+                // Download the batch file
+                const blob = new Blob([batchContent], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = projectName + '_Create_8KDVD_Disc.bat';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                messageP.textContent = 'Batch file downloaded! Run it in Windows to create the disc structure.';
+                messageP.style.color = 'green';
+                
+            } catch (error) {
+                console.error('Batch export error:', error);
+                const messageP = document.getElementById('exportMessage');
+                messageP.textContent = 'Error creating batch file: ' + error.message;
+                messageP.style.color = 'red';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            loadProjectData();
+        });
+    </script>
+</body>
+</html>

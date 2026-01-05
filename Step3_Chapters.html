@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Step 3: Chapters - 8KDVD Disc Builder</title>
+    <link rel="stylesheet" href="builder_common.css">
+</head>
+<body>
+    <script src="builder_common.js"></script>
+    <script>
+        document.write(createMenuBar());
+    </script>
+    <div class="wrapper">
+    <div class="container">
+        <div class="header">
+            <h1>Step 3: Chapter Configuration</h1>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: 50%;"></div>
+        </div>
+
+        <div class="step-content">
+            <div id="chaptersList">
+                <div class="link-item">
+                    <input type="text" placeholder="Chapter Title" class="chapter-title" value="Chapter 1">
+                    <input type="text" placeholder="00:05:00" class="chapter-time" value="00:05:00" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}">
+                    <button type="button" class="btn btn-danger" onclick="removeChapter(this)">Remove</button>
+                </div>
+            </div>
+            <button type="button" class="add-btn" onclick="addChapter()">+ Add Chapter</button>
+        </div>
+
+        <div class="navigation">
+            <button type="button" class="btn btn-secondary" onclick="window.location.href='Step2_Video.html'">Previous</button>
+            <button type="button" class="btn btn-secondary" onclick="loadProject()">Load Project</button>
+            <div style="flex: 1;"></div>
+            <button type="button" class="btn btn-primary" onclick="saveAndNext()">Next Step</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        function addChapter() {
+            const container = document.getElementById('chaptersList');
+            const div = document.createElement('div');
+            div.className = 'link-item';
+            div.innerHTML = `
+                <input type="text" placeholder="Chapter Title" class="chapter-title">
+                <input type="text" placeholder="00:05:00" class="chapter-time" pattern="[0-9]{2}:[0-9]{2}:[0-9]{2}">
+                <button type="button" class="btn btn-danger" onclick="removeChapter(this)">Remove</button>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeChapter(btn) {
+            const container = document.getElementById('chaptersList');
+            if (container.children.length > 1) {
+                btn.closest('.link-item').remove();
+            } else {
+                alert('At least one chapter is required');
+            }
+        }
+
+        function saveAndNext() {
+            saveStepData(3, gatherStepData());
+                window.location.href = 'Step4_Subtitles.html';
+        }
+
+        function gatherStepData() {
+            const chapters = Array.from(document.querySelectorAll('#chaptersList .link-item')).map(item => ({
+                title: item.querySelector('.chapter-title').value,
+                time: item.querySelector('.chapter-time').value
+            })).filter(ch => ch.title && ch.time);
+            return { chapters: chapters };
+        }
+
+        function loadStepData(data) {
+            if (data.chapters && data.chapters.length > 0) {
+                document.getElementById('chaptersList').innerHTML = '';
+                data.chapters.forEach(ch => {
+                    addChapter();
+                    const items = document.querySelectorAll('#chaptersList .link-item');
+                    const last = items[items.length - 1];
+                    last.querySelector('.chapter-title').value = ch.title;
+                    last.querySelector('.chapter-time').value = ch.time;
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            loadProjectData();
+        });
+    </script>
+</body>
+</html>

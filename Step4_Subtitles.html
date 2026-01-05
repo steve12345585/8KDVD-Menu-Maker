@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Step 4: Subtitles - 8KDVD Disc Builder</title>
+    <link rel="stylesheet" href="builder_common.css">
+</head>
+<body>
+    <script src="builder_common.js"></script>
+    <script>
+        document.write(createMenuBar());
+    </script>
+    <div class="wrapper">
+    <div class="container">
+        <div class="header">
+            <h1>Step 4: Subtitle Configuration</h1>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: 66.66%;"></div>
+        </div>
+
+        <div class="step-content">
+            <div id="subtitlesList">
+                <div class="link-item">
+                    <input type="text" placeholder="Language Code" class="subtitle-code" value="en" pattern="[a-z]{2}(-[A-Z]{2})?">
+                    <input type="text" placeholder="Language Name" class="subtitle-name" value="English">
+                    <input type="file" class="subtitle-file" accept=".srt">
+                </div>
+            </div>
+            <button type="button" class="add-btn" onclick="addSubtitle()">+ Add Subtitle</button>
+        </div>
+
+        <div class="navigation">
+            <button type="button" class="btn btn-secondary" onclick="window.location.href='Step3_Chapters.html'">Previous</button>
+            <button type="button" class="btn btn-secondary" onclick="loadProject()">Load Project</button>
+            <div style="flex: 1;"></div>
+            <button type="button" class="btn btn-primary" onclick="saveAndNext()">Next Step</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        function addSubtitle() {
+            const container = document.getElementById('subtitlesList');
+            const div = document.createElement('div');
+            div.className = 'link-item';
+            div.innerHTML = `
+                <input type="text" placeholder="Language Code" class="subtitle-code" pattern="[a-z]{2}(-[A-Z]{2})?">
+                <input type="text" placeholder="Language Name" class="subtitle-name">
+                <input type="file" class="subtitle-file" accept=".srt">
+            `;
+            container.appendChild(div);
+        }
+
+        function saveAndNext() {
+            saveStepData(4, gatherStepData());
+                window.location.href = 'Step5_License.html';
+        }
+
+        function gatherStepData() {
+            const subtitles = Array.from(document.querySelectorAll('#subtitlesList .link-item')).map(item => ({
+                code: item.querySelector('.subtitle-code').value,
+                name: item.querySelector('.subtitle-name').value,
+                filename: item.querySelector('.subtitle-file').files[0]?.name || ''
+            })).filter(sub => sub.code && sub.name);
+            return { subtitles: subtitles };
+        }
+
+        function loadStepData(data) {
+            if (data.subtitles && data.subtitles.length > 0) {
+                document.getElementById('subtitlesList').innerHTML = '';
+                data.subtitles.forEach(sub => {
+                    addSubtitle();
+                    const items = document.querySelectorAll('#subtitlesList .link-item');
+                    const last = items[items.length - 1];
+                    last.querySelector('.subtitle-code').value = sub.code;
+                    last.querySelector('.subtitle-name').value = sub.name;
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            loadProjectData();
+        });
+    </script>
+</body>
+</html>

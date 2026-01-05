@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<eightkdvdmenu xmlns="https://8kdvd.hddvd-revived.com/eightkdvd/2023/menu">
+  <head xmlns="">
+    <title>Elephants Dream - 8KDVD Main Menu</title>
+    <style>body { background-image: url('background_8k.png'); background-size: cover; }
+.menu-item { font-size: 48px; color: white; cursor: pointer; }</style>
+    <script><![CDATA[let selectedQuality = "8K";
+function showSettings() {
+  try {
+    let settingsMenu = '<div id="settingsMenu">';
+    settingsMenu += '<div class="menu-item">Quality: <span id="qualitySettingIndicator">' + selectedQuality + '</span></div>';
+    settingsMenu += '<div class="menu-item" onclick="selectQuality(\'8K\')">Set to 8K</div>';
+    settingsMenu += '<div class="menu-item" onclick="selectQuality(\'4K\')">Set to 4K</div>';
+    settingsMenu += '<div class="menu-item" onclick="selectQuality(\'HD\')">Set to HD</div>';
+    settingsMenu += '<div class="menu-item" onclick="selectQuality(\'3D\')">Set to 3D</div>';
+    settingsMenu += '<div class="menu-item" onclick="toggleSubtitles()">Subtitles: <span id="subtitlesIndicator">Off</span></div>';
+    settingsMenu += '<div class="menu-item" onclick="changeLanguage()">Audio Language</div>';
+    settingsMenu += '<div class="menu-item" onclick="closeSettings()">Back to Main Menu</div>';
+    settingsMenu += '</div>';
+    document.getElementById('mainMenu').style.display = 'none';
+    document.body.insertAdjacentHTML('beforeend', settingsMenu);
+    console.log("Showing settings menu");
+  } catch (error) {
+    console.error("Error showing settings menu:", error);
+  }
+}
+]]></script>
+  </head>
+  <body xmlns="">
+    <div id="mainMenu">
+      <div class="menu-item" onclick="playMovie()">Play Movie (<span id="qualityIndicator">8K</span>)</div>
+      <div class="menu-item" onclick="selectQuality('8K')">Select 8K Quality</div>
+      <div class="menu-item" onclick="selectQuality('4K')">Select 4K Quality</div>
+      <div class="menu-item" onclick="selectQuality('HD')">Select HD Quality</div>
+      <div class="menu-item" onclick="selectQuality('3D')">Select 3D Quality</div>
+      <div class="menu-item" onclick="selectChapter()">Chapter Selection</div>
+      <div class="menu-item" onclick="showSettings()">Settings</div>
+    </div>
+  </body>
+</eightkdvdmenu>

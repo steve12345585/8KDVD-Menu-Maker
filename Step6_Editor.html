@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Step 6: Graphical Menu Editor - 8KDVD Disc Builder</title>
+    <link rel="stylesheet" href="builder_common.css">
+    <style>
+        :root {
+            --accent-orange: linear-gradient(to right, #f29a2e, #ce7210);
+            --glass-bg: rgba(0, 0, 0, 0.7);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            overflow-x: hidden;
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 100%;
+            padding: 0 20px;
+        }
+
+        .editor-wrapper {
+            display: flex;
+            gap: 20px;
+            height: calc(100vh - 200px);
+            min-height: 800px;
+            width: 100%;
+        }
+
+        .preview-container {
+            flex: 1;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            background: #1a1a1a;
+            position: relative;
+            overflow: hidden;
+            min-width: 1920px;
+            min-height: 1080px;
+        }
+
+        .preview-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            transform: scale(0.5);
+            transform-origin: top left;
+            width: 200%;
+            height: 200%;
+        }
+
+        .editor-tools {
+            width: 400px;
+            min-width: 400px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            padding: 20px;
+            background: white;
+            overflow-y: auto;
+        }
+
+        .tool-group {
+            margin-bottom: 20px;
+        }
+
+        .tool-group h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #555;
+            border-bottom: 2px solid #ce7210;
+            padding-bottom: 5px;
+        }
+
+        .menu-button-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .menu-button-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 3px;
+            cursor: move;
+            user-select: none;
+        }
+
+        .menu-button-item:hover {
+            background: #e0e0e0;
+        }
+
+        .menu-button-item.dragging {
+            opacity: 0.5;
+            background: #ce7210;
+            color: white;
+        }
+
+        .menu-button-item.drag-over {
+            border-top: 3px solid #ce7210;
+        }
+
+        .button-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-small {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .submenu-items {
+            margin-left: 20px;
+            margin-top: 10px;
+            padding-left: 10px;
+            border-left: 2px solid #ce7210;
+        }
+
+        .submenu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px;
+            margin: 3px 0;
+            background: #f9f9f9;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        .preview-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .preview-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .preview-controls button {
+            padding: 5px 10px;
+            margin: 0 5px;
+            background: #ce7210;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+
+        .background-selector {
+            margin-bottom: 10px;
+        }
+
+        .background-selector select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            margin-bottom: 10px;
+        }
+
+        .background-upload {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .background-upload input[type="file"] {
+            flex: 1;
+        }
+
+        .background-upload button {
+            padding: 8px 15px;
+            background: #ce7210;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <script src="builder_common.js"></script>
+    <script>
+        document.write(createMenuBar());
+    </script>
+    <div class="wrapper">
+    <div class="container">
+        <div class="header">
+            <h1>Step 6: Graphical Menu Editor</h1>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: 85.71%;"></div>
+        </div>
+
+        <div class="step-content">
+            <div class="editor-wrapper">
+                <div class="preview-container">
+                    <div class="preview-controls">
+                        <button onclick="updatePreview()">Refresh Preview</button>
+                        <button onclick="togglePreviewMode()">Toggle Preview Mode</button>
+                    </div>
+                    <iframe id="previewFrame" class="preview-frame" src="about:blank"></iframe>
+                </div>
+                <div class="editor-tools">
+                    <div class="tool-group">
+                        <h3>Main Menu Buttons</h3>
+                        <div class="menu-button-list" id="mainButtonsList">
+                            <!-- Buttons will be added here -->
+                    </div>
+                        <button type="button" class="btn btn-success" onclick="addMainButton()" style="width: 100%; font-size: 12px;">+ Add Button</button>
+                        </div>
+                    <div class="tool-group">
+                        <h3>Submenu Configuration</h3>
+                            <div class="form-group">
+                            <label>Button with Submenu:</label>
+                            <select id="submenuButton" onchange="updateSubmenuButton()">
+                                <option value="">None</option>
+                            </select>
+                            </div>
+                        <div id="submenuConfig" style="display: none;">
+                            <div class="form-group">
+                                <label>Submenu Type:</label>
+                                <select id="submenuType" onchange="updateSubmenuType()">
+                                    <option value="settings">Settings (Quality Options)</option>
+                                    <option value="chapters">Chapter Selection</option>
+                                    <option value="custom">Custom</option>
+                                </select>
+                            </div>
+                            <div id="submenuItemsList" class="submenu-items">
+                                <!-- Submenu items will be added here -->
+                        </div>
+                            </div>
+                            </div>
+                    <div class="tool-group">
+                        <h3>Menu Styling</h3>
+                        <div class="form-group">
+                            <label>Background Image:</label>
+                            <div class="background-selector">
+                                <select id="backgroundSelect" onchange="selectBackground()">
+                                    <option value="">None</option>
+                                </select>
+                        </div>
+                            <div class="background-upload">
+                                <input type="file" id="backgroundUpload" accept="image/*">
+                                <button onclick="uploadBackground()">Upload</button>
+                        </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Title Text:</label>
+                            <input type="text" id="logoText" value="" onchange="updatePreview()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="navigation">
+            <button type="button" class="btn btn-secondary" onclick="window.location.href='Step5_License.html'">Previous</button>
+            <button type="button" class="btn btn-secondary" onclick="loadProject()">Load Project</button>
+            <div style="flex: 1;"></div>
+            <button type="button" class="btn btn-primary" onclick="saveAndNext()">Next Step</button>
+            <button type="button" class="btn btn-success" onclick="saveProject()">Save Project</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        let menuStructure = {
+            mainButtons: [],
+            submenus: {},
+            backgroundImage: '',
+            logoText: ''
+        };
+        let previewMode = false;
+        let availableBackgrounds = [];
+        let backgroundCache = {}; // Cache for base64 converted images
+        let logoBase64 = ''; // Base64 encoded logo
+
+        // Load logo and convert to base64
+        function loadLogoAsBase64() {
+            // Try to load as blob first (works better with file:// protocol)
+            const paths = ['Sample/8KDVD_TS/ADV_OBJ/logo.png', 'logo.png'];
+            let pathIndex = 0;
+            
+            function tryLoadPath() {
+                if (pathIndex >= paths.length) {
+                    console.warn('Could not load logo from any path');
+                    logoBase64 = 'logo.png'; // Fallback to path
+                    return;
+                }
+                
+                const path = paths[pathIndex];
+                pathIndex++;
+                
+                // Try fetch as blob first
+                fetch(path)
+                    .then(response => {
+                        if (response.ok) {
+                            return response.blob();
+                        }
+                        throw new Error('Response not ok');
+                    })
+                    .then(blob => {
+                        // Convert blob to base64
+                        const reader = new FileReader();
+                        reader.onload = function() {
+                            logoBase64 = reader.result; // This is already a data URL
+                            console.log('Logo loaded as base64 via FileReader');
+                        };
+                        reader.onerror = function() {
+                            tryLoadPath(); // Try next path
+                        };
+                        reader.readAsDataURL(blob);
+                    })
+                    .catch(() => {
+                        // Fetch failed, try Image/canvas approach
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = function() {
+                            try {
+                                const canvas = document.createElement('canvas');
+                                canvas.width = img.width;
+                                canvas.height = img.height;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0);
+                                logoBase64 = canvas.toDataURL('image/png');
+                                console.log('Logo loaded as base64 via canvas');
+                            } catch (e) {
+                                console.warn('Canvas conversion failed, trying next path:', e);
+                                tryLoadPath(); // Try next path
+                            }
+                        };
+                        img.onerror = function() {
+                            tryLoadPath(); // Try next path
+                        };
+                        img.src = path;
+                    });
+            }
+            
+            tryLoadPath();
+        }
+
+        // Initialize available backgrounds from Backgrounds folder
+        function initializeBackgrounds() {
+            availableBackgrounds = [
+                'abstract-5146641.jpg',
+                'fire-749684.jpg',
+                'lake-8489336.jpg',
+                'mountains-8490757.jpg',
+                'novomoskovsk-6017637.jpg',
+                'to-paint-345296.jpg'
+            ];
+            
+            const select = document.getElementById('backgroundSelect');
+            select.innerHTML = '<option value="">None</option>';
+            availableBackgrounds.forEach(bg => {
+                const option = document.createElement('option');
+                option.value = 'Backgrounds/' + bg;
+                option.textContent = bg;
+                select.appendChild(option);
+            });
+            
+            // Pre-load all background images as base64
+            availableBackgrounds.forEach(bg => {
+                loadBackgroundAsBase64('Backgrounds/' + bg);
+            });
+        }
+
+        // Pre-load background images to verify they exist (no conversion needed for file://)
+        function loadBackgroundAsBase64(path) {
+            // Just verify the image exists by trying to load it
+            const img = new Image();
+            img.onload = function() {
+                // Image exists, we'll use the path directly in the preview
+                backgroundCache[path] = path; // Store path, not base64
+            };
+            img.onerror = function() {
+                console.warn('Error loading background image:', path);
+            };
+            img.src = path;
+        }
+
+        // Initialize with default buttons
+        function initializeMenu() {
+            const saved = localStorage.getItem('8KDM_TEMP');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    if (data.editor && data.editor.menuStructure) {
+                        menuStructure = data.editor.menuStructure;
+                        // Restore logoBase64 if it was saved
+                        if (menuStructure.logoBase64) {
+                            logoBase64 = menuStructure.logoBase64;
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error loading menu structure:', e);
+                }
+            }
+
+            // Get film title from certificate data
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    if (data.certificate && data.certificate.title) {
+                        menuStructure.logoText = data.certificate.title;
+                        document.getElementById('logoText').value = data.certificate.title;
+                    }
+                } catch (e) {}
+            }
+
+            // If no saved structure, create defaults
+            if (menuStructure.mainButtons.length === 0) {
+                menuStructure.mainButtons = [
+                    { id: 'play', text: 'Play Movie', hasSubmenu: false },
+                    { id: 'resolution', text: 'Select Resolution', hasSubmenu: true, submenuType: 'settings' },
+                    { id: 'chapters', text: 'Chapter Selection', hasSubmenu: true, submenuType: 'chapters' },
+                    { id: 'license', text: 'License', hasSubmenu: false },
+                    { id: 'moretitles', text: 'More titles', hasSubmenu: false, url: 'https://global.hddvd-revived.com', removable: false }
+                ];
+                // Initialize default submenus
+                if (!menuStructure.submenus) menuStructure.submenus = {};
+                menuStructure.submenus['resolution'] = {
+                    type: 'settings',
+                    items: getDefaultSubmenuItems('settings')
+                };
+                menuStructure.submenus['chapters'] = {
+                    type: 'chapters',
+                    items: getDefaultSubmenuItems('chapters')
+                };
+            } else {
+                // Ensure "More titles" button is always present (add if missing)
+                const hasMoreTitles = menuStructure.mainButtons.some(btn => btn.id === 'moretitles');
+                if (!hasMoreTitles) {
+                    menuStructure.mainButtons.push({
+                        id: 'moretitles',
+                        text: 'More titles',
+                        hasSubmenu: false,
+                        url: 'https://global.hddvd-revived.com',
+                        removable: false
+                    });
+                }
+            }
+
+            // Always ensure "More titles" button is present
+            if (!menuStructure.mainButtons) menuStructure.mainButtons = [];
+            const hasMoreTitles = menuStructure.mainButtons.some(btn => btn.id === 'moretitles');
+            if (!hasMoreTitles) {
+                menuStructure.mainButtons.push({
+                    id: 'moretitles',
+                    text: 'More titles',
+                    hasSubmenu: false,
+                    url: 'https://global.hddvd-revived.com',
+                    removable: false
+                });
+                console.log('Added "More titles" button to menu');
+            }
+            console.log('Menu buttons:', menuStructure.mainButtons.map(b => b.text));
+
+            renderMainButtons();
+            updateSubmenuSelect();
+            updatePreview();
+        }
+
+        let draggedIndex = null;
+
+        function renderMainButtons() {
+            const list = document.getElementById('mainButtonsList');
+            list.innerHTML = '';
+            menuStructure.mainButtons.forEach((btn, index) => {
+                const div = document.createElement('div');
+                div.className = 'menu-button-item';
+                div.draggable = true;
+                div.dataset.index = index;
+                
+                // Drag event handlers
+                div.addEventListener('dragstart', function(e) {
+                    draggedIndex = index;
+                    this.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/html', this.innerHTML);
+                });
+                
+                div.addEventListener('dragend', function(e) {
+                    this.classList.remove('dragging');
+                    // Remove drag-over class from all items
+                    document.querySelectorAll('.menu-button-item').forEach(item => {
+                        item.classList.remove('drag-over');
+                    });
+                });
+                
+                div.addEventListener('dragover', function(e) {
+                    if (e.preventDefault) {
+                        e.preventDefault();
+                    }
+                    e.dataTransfer.dropEffect = 'move';
+                    this.classList.add('drag-over');
+                    return false;
+                });
+                
+                div.addEventListener('dragleave', function(e) {
+                    this.classList.remove('drag-over');
+                });
+                
+                div.addEventListener('drop', function(e) {
+                    if (e.stopPropagation) {
+                        e.stopPropagation();
+                    }
+                    this.classList.remove('drag-over');
+                    
+                    if (draggedIndex !== null && draggedIndex !== index) {
+                        // Reorder the array
+                        const draggedItem = menuStructure.mainButtons[draggedIndex];
+                        menuStructure.mainButtons.splice(draggedIndex, 1);
+                        menuStructure.mainButtons.splice(index, 0, draggedItem);
+                        
+                        // Re-render
+                        renderMainButtons();
+                        updatePreview();
+                    }
+                    return false;
+                });
+                
+                const isRemovable = btn.removable !== false; // Default to true if not specified
+                const removeButton = isRemovable ? '<button class="btn btn-danger btn-small" onclick="event.stopPropagation(); removeMainButton(' + index + ')">×</button>' : '';
+                div.innerHTML = '<span>' + escapeHTML(btn.text) + '</span>' +
+                    '<div class="button-controls" onclick="event.stopPropagation();">' +
+                    (btn.hasSubmenu ? '<span style="color: #ce7210; font-size: 10px;">SUB</span>' : '') +
+                    removeButton +
+                    '</div>';
+                list.appendChild(div);
+            });
+            updateSubmenuSelect();
+        }
+
+        function addMainButton() {
+            const text = prompt('Enter button text:');
+            if (text) {
+                const url = prompt('Enter URL (leave blank for regular button):');
+                const buttonData = {
+                    id: 'btn_' + Date.now(),
+                    text: text,
+                    hasSubmenu: false
+                };
+                // Add URL if provided
+                if (url && url.trim()) {
+                    buttonData.url = url.trim();
+                }
+                menuStructure.mainButtons.push(buttonData);
+                renderMainButtons();
+                updatePreview();
+            }
+        }
+
+        function removeMainButton(index) {
+            const btn = menuStructure.mainButtons[index];
+            // Prevent removal of non-removable buttons
+            if (btn.removable === false) {
+                return;
+            }
+            if (btn.hasSubmenu && menuStructure.submenus[btn.id]) {
+                delete menuStructure.submenus[btn.id];
+            }
+            menuStructure.mainButtons.splice(index, 1);
+            renderMainButtons();
+            updatePreview();
+        }
+
+        function updateSubmenuSelect() {
+            const select = document.getElementById('submenuButton');
+            select.innerHTML = '<option value="">None</option>';
+            menuStructure.mainButtons.forEach(btn => {
+                const option = document.createElement('option');
+                option.value = btn.id;
+                option.textContent = btn.text;
+                if (btn.hasSubmenu) option.selected = true;
+                select.appendChild(option);
+            });
+            updateSubmenuConfig();
+        }
+
+        function updateSubmenuButton() {
+            const select = document.getElementById('submenuButton');
+            const buttonId = select.value;
+            
+            // Remove submenu from all buttons
+            menuStructure.mainButtons.forEach(btn => {
+                btn.hasSubmenu = false;
+            });
+
+            if (buttonId) {
+                const btn = menuStructure.mainButtons.find(b => b.id === buttonId);
+                if (btn) {
+                    btn.hasSubmenu = true;
+                    if (!menuStructure.submenus[buttonId]) {
+                        menuStructure.submenus[buttonId] = {
+                            type: 'settings',
+                            items: []
+                        };
+                    }
+                    updateSubmenuConfig();
+                }
+            } else {
+                document.getElementById('submenuConfig').style.display = 'none';
+            }
+            renderMainButtons();
+            updatePreview();
+        }
+
+        function updateSubmenuType() {
+            const select = document.getElementById('submenuButton');
+            const buttonId = select.value;
+            if (!buttonId) return;
+
+            const type = document.getElementById('submenuType').value;
+            const btn = menuStructure.mainButtons.find(b => b.id === buttonId);
+            if (btn) {
+                btn.submenuType = type;
+                // Only replace items if submenu didn't exist or was empty
+                if (!menuStructure.submenus[buttonId] || menuStructure.submenus[buttonId].items.length === 0) {
+                    menuStructure.submenus[buttonId] = {
+                        type: type,
+                        items: getDefaultSubmenuItems(type)
+                    };
+                } else {
+                    menuStructure.submenus[buttonId].type = type;
+                }
+                renderSubmenuItems();
+                updatePreview();
+            }
+        }
+
+        function getDefaultSubmenuItems(type) {
+            if (type === 'settings') {
+                // Get available qualities from project data
+                const saved = localStorage.getItem('8KDM_TEMP');
+                if (saved) {
+                    try {
+                        const data = JSON.parse(saved);
+                        if (data.video && data.video.qualities) {
+                            const qualityMap = { 'EVO8': '8K', 'EVO4': '4K', 'EVOH': 'HD', '3D4': '3D' };
+                            return data.video.qualities.map(q => ({
+                                text: 'Select ' + (qualityMap[q] || q) + ' Quality'
+                            }));
+                        }
+                    } catch (e) {}
+                }
+                return [
+                    { text: 'Select 8K Quality' },
+                    { text: 'Select 4K Quality' },
+                    { text: 'Select HD Quality' },
+                    { text: 'Select 3D Quality' }
+                ];
+            } else if (type === 'chapters') {
+                // Get chapters from project data
+                const saved = localStorage.getItem('8KDM_TEMP');
+                if (saved) {
+                    try {
+                        const data = JSON.parse(saved);
+                        if (data.chapters && data.chapters.length > 0) {
+                            return data.chapters.map(ch => ({ text: ch.title }));
+                        }
+                    } catch (e) {}
+                }
+                return [
+                    { text: 'Chapter 1' },
+                    { text: 'Chapter 2' }
+                ];
+            }
+            return [];
+        }
+
+        function updateSubmenuConfig() {
+            const select = document.getElementById('submenuButton');
+            const buttonId = select.value;
+            const configDiv = document.getElementById('submenuConfig');
+            
+            if (buttonId) {
+                configDiv.style.display = 'block';
+                const btn = menuStructure.mainButtons.find(b => b.id === buttonId);
+                if (btn && menuStructure.submenus[buttonId]) {
+                    document.getElementById('submenuType').value = menuStructure.submenus[buttonId].type || 'settings';
+                    renderSubmenuItems();
+                }
+            } else {
+                configDiv.style.display = 'none';
+            }
+        }
+
+        function renderSubmenuItems() {
+            const select = document.getElementById('submenuButton');
+            const buttonId = select.value;
+            if (!buttonId || !menuStructure.submenus[buttonId]) return;
+
+            const list = document.getElementById('submenuItemsList');
+            list.innerHTML = '';
+            const items = menuStructure.submenus[buttonId].items || [];
+            
+            items.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'submenu-item';
+                div.innerHTML = '<span>' + escapeHTML(item.text) + '</span>' +
+                    '<button class="btn btn-danger btn-small" onclick="removeSubmenuItem(' + index + ')">×</button>';
+                list.appendChild(div);
+            });
+        }
+
+        function removeSubmenuItem(index) {
+            const select = document.getElementById('submenuButton');
+            const buttonId = select.value;
+            if (buttonId && menuStructure.submenus[buttonId]) {
+                menuStructure.submenus[buttonId].items.splice(index, 1);
+                renderSubmenuItems();
+                updatePreview();
+            }
+        }
+
+        function selectBackground() {
+            const select = document.getElementById('backgroundSelect');
+            const value = select.value;
+            if (value) {
+                // Use the path directly (works with file:// in iframe)
+                menuStructure.backgroundImage = value;
+                updatePreview();
+            } else {
+                menuStructure.backgroundImage = '';
+                updatePreview();
+            }
+        }
+
+        function uploadBackground() {
+            const fileInput = document.getElementById('backgroundUpload');
+            const file = fileInput.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    menuStructure.backgroundImage = e.target.result;
+                    // Add to available backgrounds list
+                    const fileName = file.name;
+                    if (availableBackgrounds.indexOf(fileName) === -1) {
+                        availableBackgrounds.push(fileName);
+                        const select = document.getElementById('backgroundSelect');
+                        const option = document.createElement('option');
+                        option.value = e.target.result; // Use base64 data URL
+                        option.textContent = fileName + ' (uploaded)';
+                        option.selected = true;
+                        select.appendChild(option);
+                    }
+                    updatePreview();
+                    fileInput.value = ''; // Clear input
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updatePreview() {
+            try {
+                menuStructure.logoText = document.getElementById('logoText').value;
+                const previewHTML = generateMenuHTML();
+                const iframe = document.getElementById('previewFrame');
+                if (!iframe) return;
+                
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
+                if (!doc) return;
+                
+                doc.open();
+                doc.write(previewHTML);
+                doc.close();
+            } catch (e) {
+                console.error('Error updating preview:', e);
+            }
+        }
+
+        function generateMenuHTML() {
+            let bgStyle = '#1a1a1a';
+            if (menuStructure.backgroundImage) {
+                // If it's already a data URL (base64 from upload), use it directly
+                if (menuStructure.backgroundImage.startsWith('data:')) {
+                    bgStyle = 'url("' + menuStructure.backgroundImage + '")';
+                } else {
+                    // For file paths, use them directly (iframe can access same directory)
+                    bgStyle = 'url("' + menuStructure.backgroundImage + '")';
+                }
+            }
+            let html = '<!DOCTYPE html>\n';
+            html += '<html lang="en">\n';
+            html += '<head>\n';
+            html += '    <meta charset="UTF-8">\n';
+            html += '    <meta name="viewport" content="width=device-width, initial-scale=1.0">\n';
+            html += '    <title>Menu Preview</title>\n';
+            html += '    <style>\n';
+            html += '        :root {\n';
+            html += '            --accent-orange: linear-gradient(to right, #f29a2e, #ce7210);\n';
+            html += '            --glass-bg: rgba(0, 0, 0, 0.7);\n';
+            html += '        }\n';
+            html += '        body {\n';
+            html += '            margin: 0;\n';
+            html += '            padding: 0;\n';
+            html += '            background: ' + bgStyle + ';\n';
+            html += '            background-size: cover;\n';
+            html += '            background-position: center;\n';
+            html += '            font-family: "Arial Narrow", sans-serif;\n';
+            html += '            color: white;\n';
+            html += '            overflow: hidden;\n';
+            html += '            height: 100vh;\n';
+            html += '        }\n';
+            html += '        .dvd-container {\n';
+            html += '            display: flex;\n';
+            html += '            height: 100vh;\n';
+            html += '            padding-left: 10%;\n';
+            html += '            align-items: center;\n';
+            html += '            background: linear-gradient(to right, rgba(0,0,0,0.8) 20%, transparent);\n';
+            html += '        }\n';
+            html += '        .panel {\n';
+            html += '            transform: skewX(-12deg);\n';
+            html += '            background: var(--glass-bg);\n';
+            html += '            border-right: 2px solid rgba(255,255,255,0.1);\n';
+            html += '            height: 100%;\n';
+            html += '            padding: 60px 40px;\n';
+            html += '            display: flex;\n';
+            html += '            flex-direction: column;\n';
+            html += '            justify-content: center;\n';
+            html += '            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);\n';
+            html += '            overflow: hidden;\n';
+            html += '        }\n';
+            html += '        .panel > * {\n';
+            html += '            transform: skewX(12deg);\n';
+            html += '        }\n';
+            html += '        .master { width: 280px; z-index: 2; }\n';
+            html += '        .sub { \n';
+            html += '            width: 350px; \n';
+            html += '            background: rgba(255,255,255,0.05); \n';
+            html += '            backdrop-filter: blur(5px);\n';
+            html += '            margin-left: -2px;\n';
+            html += '            opacity: 1;\n';
+            html += '        }\n';
+            html += '        .sub.collapsed {\n';
+            html += '            width: 0;\n';
+            html += '            padding-left: 0;\n';
+            html += '            padding-right: 0;\n';
+            html += '            opacity: 0;\n';
+            html += '            border-right: none;\n';
+            html += '            pointer-events: none;\n';
+            html += '        }\n';
+            html += '        .logo-space {\n';
+            html += '            font-size: 24px;\n';
+            html += '            font-weight: bold;\n';
+            html += '            margin-bottom: 40px;\n';
+            html += '            letter-spacing: 2px;\n';
+            html += '        }\n';
+            html += '        .btn {\n';
+            html += '            display: block;\n';
+            html += '            width: 100%;\n';
+            html += '            padding: 12px 20px;\n';
+            html += '            margin: 5px 0;\n';
+            html += '            background: rgba(255,255,255,0.1);\n';
+            html += '            border: none;\n';
+            html += '            color: #ddd;\n';
+            html += '            text-align: right;\n';
+            html += '            font-size: 18px;\n';
+            html += '            font-weight: bold;\n';
+            html += '            cursor: pointer;\n';
+            html += '            transition: all 0.2s ease;\n';
+            html += '        }\n';
+            html += '        .btn.active {\n';
+            html += '            background: var(--accent-orange);\n';
+            html += '            color: white;\n';
+            html += '            box-shadow: -5px 0 15px rgba(242, 154, 46, 0.6);\n';
+            html += '        }\n';
+            html += '        .sub-header { \n';
+            html += '            color: #f29a2e; \n';
+            html += '            font-weight: bold; \n';
+            html += '            margin-bottom: 20px; \n';
+            html += '            font-size: 20px; \n';
+            html += '            white-space: nowrap; \n';
+            html += '        }\n';
+            html += '        ul { \n';
+            html += '            list-style: none; \n';
+            html += '            padding: 0; \n';
+            html += '            white-space: nowrap; \n';
+            html += '        }\n';
+            html += '        li { \n';
+            html += '            padding: 12px 0; \n';
+            html += '            color: #bbb; \n';
+            html += '            cursor: pointer; \n';
+            html += '            border-bottom: 1px solid rgba(255,255,255,0.05); \n';
+            html += '        }\n';
+            html += '        li:hover { \n';
+            html += '            color: white; \n';
+            html += '            text-shadow: 0 0 8px white; \n';
+            html += '        }\n';
+            html += '        #closeVideoBtn:hover {\n';
+            html += '            background: rgba(255,255,255,0.4);\n';
+            html += '            border-color: rgba(255,255,255,0.8);\n';
+            html += '            transform: scale(1.1);\n';
+            html += '        }\n';
+            html += '        #videoControls select:hover {\n';
+            html += '            background: rgba(255,255,255,1);\n';
+            html += '        }\n';
+            html += '        #videoControls label {\n';
+            html += '            user-select: none;\n';
+            html += '        }\n';
+            html += '        #closeUrlModalBtn:hover {\n';
+            html += '            background: rgba(255,255,255,0.4);\n';
+            html += '            border-color: rgba(255,255,255,0.8);\n';
+            html += '            transform: scale(1.1);\n';
+            html += '        }\n';
+            html += '        #closeCertificateBtn:hover {\n';
+            html += '            background: rgba(0,0,0,0.2);\n';
+            html += '            border-color: rgba(0,0,0,0.5);\n';
+            html += '            transform: scale(1.1);\n';
+            html += '        }\n';
+            html += '        #certificateContent a:hover {\n';
+            html += '            text-decoration: underline;\n';
+            html += '        }\n';
+            html += '        #videoControls {\n';
+            html += '            opacity: 1;\n';
+            html += '            transition: opacity 0.3s ease;\n';
+            html += '        }\n';
+            html += '        #videoControls.hidden {\n';
+            html += '            opacity: 0;\n';
+            html += '            pointer-events: none;\n';
+            html += '        }\n';
+            html += '        #logo {\n';
+            html += '            position: absolute;\n';
+            html += '            top: 20px;\n';
+            html += '            left: 20px;\n';
+            html += '            width: 7.5%;\n';
+            html += '            z-index: 10;\n';
+            html += '        }\n';
+            html += '    </style>\n';
+            html += '</head>\n';
+            html += '<body>\n';
+            html += '    <img id="logo" src="' + (logoBase64 || 'Sample/8KDVD_TS/ADV_OBJ/logo.png') + '" alt="8KDVD Logo">\n';
+            html += '    <div class="dvd-container">\n';
+            html += '        <div class="panel master">\n';
+            html += '            <div class="logo-space">' + escapeHTML(menuStructure.logoText) + '</div>\n';
+            html += '            <nav>\n';
+
+            menuStructure.mainButtons.forEach(function(btn) {
+                const hasSubmenu = btn.hasSubmenu && menuStructure.submenus[btn.id];
+                let onclickValue;
+                if (btn.url) {
+                    // Button with URL - open in modal overlay
+                    const urlEscaped = btn.url.replace(/"/g, '&quot;');
+                    onclickValue = 'openUrlModal(&quot;' + urlEscaped + '&quot;)';
+                } else if (btn.id === 'play' || btn.text.toLowerCase().includes('play')) {
+                    // Play button - call playMovie function
+                    onclickValue = 'playMovie(0)';
+                } else if (btn.id === 'license' || btn.text.toLowerCase().includes('license')) {
+                    // License button - open certificate modal
+                    onclickValue = 'openCertificateModal()';
+                } else {
+                    // Button with submenu or regular button
+                    const btnIdEscaped = btn.id.replace(/"/g, '&quot;');
+                    onclickValue = 'toggleSub(&quot;' + btnIdEscaped + '&quot;, ' + (hasSubmenu ? 'true' : 'false') + ')';
+                }
+                let buttonText = escapeHTML(btn.text);
+                // Add quality indicator to play button
+                if (btn.id === 'play' || btn.text.toLowerCase().includes('play')) {
+                    buttonText = buttonText + ' (8K)';
+                }
+                html += '                <button class="btn" onclick="' + onclickValue + '">' + buttonText + '</button>\n';
+            });
+
+            html += '            </nav>\n';
+            html += '        </div>\n';
+
+            // Add submenu panel (dynamic - content will be updated based on which button is clicked)
+            html += '        <div class="panel sub collapsed" id="sub-menu">\n';
+            html += '            <div class="sub-header" id="sub-header">Submenu ▼</div>\n';
+            html += '            <ul id="sub-menu-list">\n';
+            html += '            </ul>\n';
+            html += '        </div>\n';
+            
+            // Embed submenu data in JavaScript for dynamic updates
+            html += '        <script>\n';
+            html += '            const submenuData = {};\n';
+            menuStructure.mainButtons.forEach(function(btn) {
+                if (btn.hasSubmenu && menuStructure.submenus[btn.id]) {
+                    const submenu = menuStructure.submenus[btn.id];
+                    const header = submenu.type === 'settings' ? 'Settings ▼' : submenu.type === 'chapters' ? 'Chapters ▼' : 'Submenu ▼';
+                    html += '            submenuData["' + btn.id + '"] = {\n';
+                    html += '                header: "' + escapeHTML(header) + '",\n';
+                    html += '                items: [\n';
+                    submenu.items.forEach(function(item) {
+                        html += '                    { text: "' + escapeHTML(item.text).replace(/"/g, '\\"') + '" },\n';
+                    });
+                    html += '                ]\n';
+                    html += '            };\n';
+                }
+            });
+            html += '        <\/script>\n';
+
+            html += '    </div>\n';
+            // Add full-screen video container modal
+            html += '    <div id="videoContainer" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 10000; flex-direction: column; align-items: center; justify-content: center;">\n';
+            html += '        <!-- Close button -->\n';
+            html += '        <button id="closeVideoBtn" onclick="backToMainMenu()" style="position: absolute; top: 20px; right: 20px; width: 40px; height: 40px; background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; color: white; font-size: 24px; font-weight: bold; cursor: pointer; z-index: 10001; display: flex; align-items: center; justify-content: center; transition: all 0.3s;">×</button>\n';
+            html += '        \n';
+            html += '        <!-- Control panel overlay -->\n';
+            html += '        <div id="videoControls" style="position: absolute; top: 20px; left: 20px; background: rgba(0,0,0,0.8); padding: 15px; border-radius: 10px; z-index: 10001; display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">\n';
+            html += '            <div style="display: flex; flex-direction: column; gap: 5px;">\n';
+            html += '                <label style="color: white; font-size: 12px;">Quality:</label>\n';
+            html += '                <select id="qualitySelect" onchange="changeQualityDuringPlayback()" style="padding: 5px 10px; border-radius: 5px; background: rgba(255,255,255,0.9);">\n';
+            html += '                    <option value="8K">8K</option>\n';
+            html += '                    <option value="4K">4K</option>\n';
+            html += '                    <option value="HD">HD</option>\n';
+            html += '                    <option value="3D">3D</option>\n';
+            html += '                </select>\n';
+            html += '            </div>\n';
+            html += '            <div style="display: flex; flex-direction: column; gap: 5px;">\n';
+            html += '                <label style="color: white; font-size: 12px;">Subtitles:</label>\n';
+            html += '                <select id="subtitleSelect" onchange="changeSubtitleDuringPlayback()" style="padding: 5px 10px; border-radius: 5px; background: rgba(255,255,255,0.9);">\n';
+            html += '                    <option value="off">Off</option>\n';
+            html += '                </select>\n';
+            html += '            </div>\n';
+            html += '        </div>\n';
+            html += '        \n';
+            html += '        <!-- Video player -->\n';
+            html += '        <video id="videoPlayer" controls style="width: 100%; height: 100%; object-fit: contain;">\n';
+            html += '            <source src="" type="video/mp4">\n';
+            html += '            Your browser does not support the video tag.\n';
+            html += '        </video>\n';
+            html += '    </div>\n';
+            // Add URL modal overlay
+            html += '    <div id="urlModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.95); z-index: 10000; flex-direction: column; align-items: center; justify-content: center;">\n';
+            html += '        <!-- Close button -->\n';
+            html += '        <button id="closeUrlModalBtn" onclick="closeUrlModal()" style="position: absolute; top: 20px; right: 20px; width: 40px; height: 40px; background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; color: white; font-size: 24px; font-weight: bold; cursor: pointer; z-index: 10001; display: flex; align-items: center; justify-content: center; transition: all 0.3s;">×</button>\n';
+            html += '        <!-- Iframe container -->\n';
+            html += '        <iframe id="urlModalFrame" style="width: 95%; height: 95%; border: none; background: white; border-radius: 10px;"></iframe>\n';
+            html += '    </div>\n';
+            // Add Certificate modal
+            html += '    <div id="certificateModal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.8); z-index: 10000; flex-direction: column; align-items: center; justify-content: center;">\n';
+            html += '        <div id="certificateContent" style="width: 80%; height: 80%; background: white; border-radius: 10px; padding: 30px; overflow-y: auto; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">\n';
+            html += '            <button id="closeCertificateBtn" onclick="closeCertificateModal()" style="position: absolute; top: 15px; right: 15px; width: 35px; height: 35px; background: rgba(0,0,0,0.1); border: 2px solid rgba(0,0,0,0.3); border-radius: 50%; color: #333; font-size: 20px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s;">×</button>\n';
+            html += '            <div id="certificateBody"></div>\n';
+            html += '        </div>\n';
+            html += '    </div>\n';
+            html += '    <script>\n';
+            html += '        let selectedQuality = "8K";\n';
+            html += '        let currentButtonId = null;\n';
+            html += '        \n';
+            html += '        function toggleSub(buttonId, show) {\n';
+            html += '            currentButtonId = buttonId;\n';
+            html += '            const subMenu = document.getElementById("sub-menu");\n';
+            html += '            const subHeader = document.getElementById("sub-header");\n';
+            html += '            const subList = document.getElementById("sub-menu-list");\n';
+            html += '            const buttons = document.querySelectorAll(".btn");\n';
+            html += '            buttons.forEach(function(b) { b.classList.remove("active"); });\n';
+            html += '            if (show && subMenu && submenuData[buttonId]) {\n';
+            html += '                // Update submenu content based on which button was clicked\n';
+            html += '                const data = submenuData[buttonId];\n';
+            html += '                subHeader.textContent = data.header;\n';
+            html += '                subList.innerHTML = "";\n';
+            html += '                data.items.forEach(function(item, index) {\n';
+            html += '                    const li = document.createElement("li");\n';
+            html += '                    li.textContent = item.text;\n';
+            html += '                    li.onclick = function() { selectSubmenuItem(index); };\n';
+            html += '                    subList.appendChild(li);\n';
+            html += '                });\n';
+            html += '                subMenu.classList.remove("collapsed");\n';
+            html += '                event.currentTarget.classList.add("active");\n';
+            html += '            } else {\n';
+            html += '                if (subMenu) subMenu.classList.add("collapsed");\n';
+            html += '                event.currentTarget.classList.add("active");\n';
+            html += '            }\n';
+            html += '        }\n';
+            html += '        function selectSubmenuItem(index) {\n';
+            html += '            const subMenu = document.getElementById("sub-menu");\n';
+            html += '            const buttons = document.querySelectorAll(".btn");\n';
+            html += '            buttons.forEach(function(b) { b.classList.remove("active"); });\n';
+            html += '            if (subMenu) {\n';
+            html += '                subMenu.classList.add("collapsed");\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            if (currentButtonId && submenuData[currentButtonId]) {\n';
+            html += '                const data = submenuData[currentButtonId];\n';
+            html += '                const item = data.items[index];\n';
+            html += '                \n';
+            html += '                // Handle quality selection\n';
+            html += '                if (data.header.includes("Settings")) {\n';
+            html += '                    const qualityText = item.text.toLowerCase();\n';
+            html += '                    if (qualityText.includes("8k")) selectedQuality = "8K";\n';
+            html += '                    else if (qualityText.includes("4k")) selectedQuality = "4K";\n';
+            html += '                    else if (qualityText.includes("hd")) selectedQuality = "HD";\n';
+            html += '                    else if (qualityText.includes("3d")) selectedQuality = "3D";\n';
+            html += '                    console.log("Selected quality:", selectedQuality);\n';
+            html += '                    updatePlayButtonText();\n';
+            html += '                }\n';
+            html += '                // Handle chapter selection\n';
+            html += '                else if (data.header.includes("Chapters")) {\n';
+            html += '                    console.log("Selected chapter:", item.text);\n';
+            html += '                    playMovie(0); // Start from beginning for now\n';
+            html += '                }\n';
+            html += '            }\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function updatePlayButtonText() {\n';
+            html += '            const playBtn = document.querySelector(".btn[onclick*=\'playMovie\']");\n';
+            html += '            if (playBtn) {\n';
+            html += '                playBtn.textContent = "Play Movie (" + selectedQuality + ")";\n';
+            html += '            }\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        let availableSubtitles = [];\n';
+            html += '        let currentSubtitle = "off";\n';
+            html += '        \n';
+            html += '        function loadSubtitleData() {\n';
+            html += '            // Get subtitle data from parent window (project data)\n';
+            html += '            try {\n';
+            html += '                const saved = localStorage.getItem("8KDM_TEMP");\n';
+            html += '                if (saved) {\n';
+            html += '                    const data = JSON.parse(saved);\n';
+            html += '                    if (data.subtitles && data.subtitles.length > 0) {\n';
+            html += '                        availableSubtitles = data.subtitles;\n';
+            html += '                        updateSubtitleDropdown();\n';
+            html += '                    }\n';
+            html += '                }\n';
+            html += '            } catch (e) {\n';
+            html += '                console.warn("Could not load subtitle data:", e);\n';
+            html += '            }\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function updateSubtitleDropdown() {\n';
+            html += '            const select = document.getElementById("subtitleSelect");\n';
+            html += '            if (!select) return;\n';
+            html += '            \n';
+            html += '            select.innerHTML = \'<option value="off">Off</option>\';\n';
+            html += '            availableSubtitles.forEach(function(sub) {\n';
+            html += '                const option = document.createElement("option");\n';
+            html += '                option.value = sub.code || sub.name;\n';
+            html += '                option.textContent = sub.name || sub.code || "Subtitle";\n';
+            html += '                select.appendChild(option);\n';
+            html += '            });\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function changeSubtitleDuringPlayback() {\n';
+            html += '            const select = document.getElementById("subtitleSelect");\n';
+            html += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            html += '            if (!select || !videoPlayer) return;\n';
+            html += '            \n';
+            html += '            currentSubtitle = select.value;\n';
+            html += '            \n';
+            html += '            // Remove existing subtitle tracks\n';
+            html += '            const existingTracks = videoPlayer.querySelectorAll("track");\n';
+            html += '            existingTracks.forEach(function(track) { track.remove(); });\n';
+            html += '            \n';
+            html += '            if (currentSubtitle !== "off") {\n';
+            html += '                const subtitle = availableSubtitles.find(function(s) { return (s.code || s.name) === currentSubtitle; });\n';
+            html += '                if (subtitle) {\n';
+            html += '                    const track = document.createElement("track");\n';
+            html += '                    track.kind = "subtitles";\n';
+            html += '                    track.label = subtitle.name || subtitle.code;\n';
+            html += '                    track.srclang = subtitle.code || "en";\n';
+            html += '                    track.src = "../subtitles/" + (subtitle.code || "en") + "/" + (subtitle.filename || (subtitle.code || "en") + ".srt");\n';
+            html += '                    track.default = true;\n';
+            html += '                    videoPlayer.appendChild(track);\n';
+            html += '                    videoPlayer.textTracks[0].mode = "showing";\n';
+            html += '                    console.log("Subtitle changed to:", subtitle.name || subtitle.code);\n';
+            html += '                }\n';
+            html += '            } else {\n';
+            html += '                console.log("Subtitles turned off");\n';
+            html += '            }\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function changeQualityDuringPlayback() {\n';
+            html += '            const select = document.getElementById("qualitySelect");\n';
+            html += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            html += '            if (!select || !videoPlayer) return;\n';
+            html += '            \n';
+            html += '            const newQuality = select.value;\n';
+            html += '            const currentTime = videoPlayer.currentTime;\n';
+            html += '            \n';
+            html += '            selectedQuality = newQuality;\n';
+            html += '            \n';
+            html += '            // Determine new video file\n';
+            html += '            let streamType;\n';
+            html += '            switch (selectedQuality) {\n';
+            html += '                case "8K": streamType = "EVO8"; break;\n';
+            html += '                case "4K": streamType = "EVO4"; break;\n';
+            html += '                case "HD": streamType = "EVOH"; break;\n';
+            html += '                case "3D": streamType = "3D4"; break;\n';
+            html += '                default: streamType = "EVO8";\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            // Reload video with new quality\n';
+            html += '            videoPlayer.src = "../STREAM/PAYLOAD_01." + streamType;\n';
+            html += '            videoPlayer.addEventListener("loadedmetadata", function() {\n';
+            html += '                videoPlayer.currentTime = currentTime;\n';
+            html += '                videoPlayer.play().catch(function(e) {\n';
+            html += '                    console.log("Quality change attempted (file not found - expected in preview):", streamType);\n';
+            html += '                });\n';
+            html += '            }, { once: true });\n';
+            html += '            \n';
+            html += '            // Reapply subtitle if one was selected\n';
+            html += '            if (currentSubtitle !== "off") {\n';
+            html += '                setTimeout(changeSubtitleDuringPlayback, 500);\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            console.log("Quality changed to " + selectedQuality + " at " + currentTime + " seconds");\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function playMovie(startTime) {\n';
+            html += '            const videoContainer = document.getElementById("videoContainer");\n';
+            html += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            html += '            const qualitySelect = document.getElementById("qualitySelect");\n';
+            html += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            html += '            \n';
+            html += '            if (!videoContainer || !videoPlayer) return;\n';
+            html += '            \n';
+            html += '            // Load subtitle data\n';
+            html += '            loadSubtitleData();\n';
+            html += '            \n';
+            html += '            // Set quality selector to current selection\n';
+            html += '            if (qualitySelect) qualitySelect.value = selectedQuality;\n';
+            html += '            \n';
+            html += '            // Determine video file based on selected quality\n';
+            html += '            let streamType;\n';
+            html += '            switch (selectedQuality) {\n';
+            html += '                case "8K": streamType = "EVO8"; break;\n';
+            html += '                case "4K": streamType = "EVO4"; break;\n';
+            html += '                case "HD": streamType = "EVOH"; break;\n';
+            html += '                case "3D": streamType = "3D4"; break;\n';
+            html += '                default: streamType = "EVO8";\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            // Try to load video (will fail but shows the attempt)\n';
+            html += '            videoPlayer.src = "../STREAM/PAYLOAD_01." + streamType;\n';
+            html += '            if (startTime !== undefined) videoPlayer.currentTime = startTime;\n';
+            html += '            \n';
+            html += '            videoContainer.style.display = "flex";\n';
+            html += '            if (dvdContainer) dvdContainer.style.display = "none";\n';
+            html += '            \n';
+            html += '            // Setup play/pause event listeners to show/hide controls\n';
+            html += '            setupVideoControls();\n';
+            html += '            \n';
+            html += '            videoPlayer.play().catch(function(e) {\n';
+            html += '                console.log("Video play attempted (file not found - expected in preview):", streamType);\n';
+            html += '            });\n';
+            html += '            \n';
+            html += '            console.log("Playing movie in " + selectedQuality + " from " + (startTime || 0) + " seconds");\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function setupVideoControls() {\n';
+            html += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            html += '            const videoControls = document.getElementById("videoControls");\n';
+            html += '            const videoContainer = document.getElementById("videoContainer");\n';
+            html += '            \n';
+            html += '            if (!videoPlayer || !videoControls) return;\n';
+            html += '            \n';
+            html += '            // Remove existing listeners to avoid duplicates\n';
+            html += '            videoPlayer.removeEventListener("play", hideControls);\n';
+            html += '            videoPlayer.removeEventListener("pause", showControls);\n';
+            html += '            videoPlayer.removeEventListener("playing", hideControls);\n';
+            html += '            if (videoContainer) {\n';
+            html += '                videoContainer.removeEventListener("mousemove", showControlsTemporary);\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            function hideControls() {\n';
+            html += '                if (videoControls && !videoPlayer.paused) {\n';
+            html += '                    videoControls.classList.add("hidden");\n';
+            html += '                }\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            function showControls() {\n';
+            html += '                if (videoControls) {\n';
+            html += '                    videoControls.classList.remove("hidden");\n';
+            html += '                }\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            let controlsTimeout;\n';
+            html += '            function showControlsTemporary() {\n';
+            html += '                showControls();\n';
+            html += '                clearTimeout(controlsTimeout);\n';
+            html += '                controlsTimeout = setTimeout(function() {\n';
+            html += '                    if (!videoPlayer.paused) hideControls();\n';
+            html += '                }, 3000);\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            // Show controls on pause, hide on play\n';
+            html += '            videoPlayer.addEventListener("play", hideControls);\n';
+            html += '            videoPlayer.addEventListener("pause", showControls);\n';
+            html += '            videoPlayer.addEventListener("playing", hideControls);\n';
+            html += '            \n';
+            html += '            // Show controls on mouse movement (hide after 3 seconds if playing)\n';
+            html += '            if (videoContainer) {\n';
+            html += '                videoContainer.addEventListener("mousemove", showControlsTemporary);\n';
+            html += '            }\n';
+            html += '            \n';
+            html += '            // Initial state - show controls if paused\n';
+            html += '            if (videoPlayer.paused) {\n';
+            html += '                showControls();\n';
+            html += '            } else {\n';
+            html += '                hideControls();\n';
+            html += '            }\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function backToMainMenu() {\n';
+            html += '            const videoContainer = document.getElementById("videoContainer");\n';
+            html += '            const videoPlayer = document.getElementById("videoPlayer");\n';
+            html += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            html += '            \n';
+            html += '            if (videoContainer) videoContainer.style.display = "none";\n';
+            html += '            if (videoPlayer) {\n';
+            html += '                videoPlayer.pause();\n';
+            html += '                videoPlayer.src = "";\n';
+            html += '                // Remove subtitle tracks\n';
+            html += '                const tracks = videoPlayer.querySelectorAll("track");\n';
+            html += '                tracks.forEach(function(track) { track.remove(); });\n';
+            html += '            }\n';
+            html += '            if (dvdContainer) dvdContainer.style.display = "flex";\n';
+            html += '            currentSubtitle = "off";\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function openUrlModal(url) {\n';
+            html += '            const modal = document.getElementById("urlModal");\n';
+            html += '            const frame = document.getElementById("urlModalFrame");\n';
+            html += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            html += '            \n';
+            html += '            if (!modal || !frame) return;\n';
+            html += '            \n';
+            html += '            frame.src = url;\n';
+            html += '            modal.style.display = "flex";\n';
+            html += '            if (dvdContainer) dvdContainer.style.display = "none";\n';
+            html += '            console.log("Opening URL in modal:", url);\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function closeUrlModal() {\n';
+            html += '            const modal = document.getElementById("urlModal");\n';
+            html += '            const frame = document.getElementById("urlModalFrame");\n';
+            html += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            html += '            \n';
+            html += '            if (modal) modal.style.display = "none";\n';
+            html += '            if (frame) frame.src = "about:blank";\n';
+            html += '            if (dvdContainer) dvdContainer.style.display = "flex";\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function openCertificateModal() {\n';
+            html += '            const modal = document.getElementById("certificateModal");\n';
+            html += '            const content = document.getElementById("certificateBody");\n';
+            html += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            html += '            \n';
+            html += '            if (!modal || !content) return;\n';
+            html += '            \n';
+            html += '            // Load certificate data\n';
+            html += '            try {\n';
+            html += '                const saved = localStorage.getItem("8KDM_TEMP");\n';
+            html += '                let certData = null;\n';
+            html += '                if (saved) {\n';
+            html += '                    const data = JSON.parse(saved);\n';
+            html += '                    certData = data.certificate || null;\n';
+            html += '                }\n';
+            html += '                \n';
+            html += '                // Generate certificate HTML\n';
+            html += '                let certHTML = \'<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 100%;">\';\n';
+            html += '                certHTML += \'<h1 style="color: #2c3e50; margin-top: 0; font-size: 28px; margin-bottom: 20px;">\' + (certData && certData.title ? escapeHTML(certData.title) : "Certificate") + \' - Certificate</h1>\';\n';
+            html += '                \n';
+            html += '                certHTML += \'<div style="background-color: #f8f9fa; border: 1px solid #e9ecef; padding: 20px; margin-bottom: 25px; font-size: 14px; line-height: 1.8; color: #333;">\';\n';
+            html += '                certHTML += \'<h2 style="color: #2c3e50; margin-top: 0; font-size: 20px; margin-bottom: 15px;">Ownership and Protection Statement</h2>\';\n';
+            html += '                certHTML += \'<p style="margin-bottom: 15px; color: #333;">This certificate formally acknowledges that the film, including all related creative content such as script, direction, cinematography, editing, and all other artistic contributions, is the sole intellectual property of its respective creator(s) and production team, as listed below. The information provided here, including details about the film\\\'s budget, creators, official website, and social media accounts, constitutes the verified and authentic data of the production. These details reflect the official standing of the film as recognized by its production company and affiliates.</p>\';\n';
+            html += '                certHTML += \'<p style="margin-bottom: 15px; color: #333;">The unauthorized reproduction, distribution, or exhibition of this film, whether in physical or digital formats, is strictly forbidden. This includes but is not limited to sharing through unauthorized streaming platforms, torrents, downloads, or any other means of public or private redistribution. Any infringement on these rights, including illegal uploading or distribution without explicit permission from the rights holder, will be considered a violation of copyright law.</p>\';\n';
+            html += '                certHTML += \'<p style="margin-bottom: 0; color: #333;">Piracy of this film, or any attempts to bypass legal channels for its distribution, is a serious offense and may result in severe civil and criminal penalties. These may include but are not limited to substantial fines, legal damages, and imprisonment, as dictated by the Digital Millennium Copyright Act (DMCA), international copyright treaties, and other applicable national and international laws. All violators will be prosecuted to the fullest extent permissible under the law. The filmmakers and production company reserve the right to take immediate legal action to protect their intellectual property and pursue all available remedies.</p>\';\n';
+            html += '                certHTML += \'</div>\';\n';
+            html += '                \n';
+            html += '                if (certData) {\n';
+            html += '                    certHTML += \'<div style="margin-bottom: 20px; font-size: 15px; line-height: 1.8;">\';\n';
+            html += '                    if (certData.year) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Year:</strong> \' + escapeHTML(certData.year) + \'</p>\';\n';
+            html += '                    if (certData.studio) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Studio:</strong> \' + escapeHTML(certData.studio) + \'</p>\';\n';
+            html += '                    if (certData.director) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Director:</strong> \' + escapeHTML(certData.director) + \'</p>\';\n';
+            html += '                    if (certData.producer) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Producer:</strong> \' + escapeHTML(certData.producer) + \'</p>\';\n';
+            html += '                    if (certData.budget) certHTML += \'<p style="margin-bottom: 8px; color: #333;"><strong style="color: #2c3e50;">Budget:</strong> \' + escapeHTML(certData.budget) + \'</p>\';\n';
+            html += '                    certHTML += \'</div>\';\n';
+            html += '                    \n';
+            html += '                    if (certData.links) {\n';
+            html += '                        certHTML += \'<div style="margin-top: 25px;"><h2 style="color: #2c3e50; font-size: 20px; margin-bottom: 15px;">Official Links</h2>\';\n';
+            html += '                        const linkLabels = { website: "Official Website", twitter: "Twitter", facebook: "Facebook", youtube: "YouTube", tmdb: "TMDB", snipesearch: "SnipeSearch Movies", snipesocial: "SnipeSocial", imdb: "IMDb" };\n';
+            html += '                        for (let key in certData.links) {\n';
+            html += '                            if (certData.links[key]) {\n';
+            html += '                                certHTML += \'<a href="\' + escapeHTML(certData.links[key]) + \'" target="_blank" style="display: inline-block; margin-right: 15px; margin-bottom: 8px; color: #3498db; text-decoration: none; font-size: 15px; padding: 5px 0;">\' + (linkLabels[key] || key) + \'</a>\';\n';
+            html += '                            }\n';
+            html += '                        }\n';
+            html += '                        certHTML += \'</div>\';\n';
+            html += '                    }\n';
+            html += '                }\n';
+            html += '                certHTML += \'</div>\';\n';
+            html += '                \n';
+            html += '                content.innerHTML = certHTML;\n';
+            html += '                modal.style.display = "flex";\n';
+            html += '                if (dvdContainer) dvdContainer.style.display = "none";\n';
+            html += '            } catch (e) {\n';
+            html += '                console.error("Error loading certificate:", e);\n';
+            html += '                content.innerHTML = \'<h1>Certificate</h1><p>Error loading certificate data.</p>\';\n';
+            html += '                modal.style.display = "flex";\n';
+            html += '            }\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function closeCertificateModal() {\n';
+            html += '            const modal = document.getElementById("certificateModal");\n';
+            html += '            const dvdContainer = document.querySelector(".dvd-container");\n';
+            html += '            \n';
+            html += '            if (modal) modal.style.display = "none";\n';
+            html += '            if (dvdContainer) dvdContainer.style.display = "flex";\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        function escapeHTML(str) {\n';
+            html += '            if (!str) return \'\';\n';
+            html += '            const div = document.createElement("div");\n';
+            html += '            div.textContent = str;\n';
+            html += '            return div.innerHTML;\n';
+            html += '        }\n';
+            html += '        \n';
+            html += '        // Initialize on load\n';
+            html += '        window.addEventListener("load", function() {\n';
+            html += '            updatePlayButtonText();\n';
+            html += '        });\n';
+            html += '    <\/script>\n';
+            html += '</body>\n';
+            html += '</html>';
+            return html;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function togglePreviewMode() {
+            previewMode = !previewMode;
+            if (previewMode) {
+                updatePreview();
+            }
+        }
+
+        function saveAndNext() {
+            saveStepData(6, gatherStepData());
+            window.location.href = 'Step7_Export.html';
+        }
+
+        function gatherStepData() {
+            // Always save logo as base64 if we have it, otherwise try to ensure it's loaded
+            if (!logoBase64 || !logoBase64.startsWith('data:')) {
+                // Logo not loaded as base64 yet, try to load it now
+                // This is a fallback - ideally it should be loaded on page load
+                console.warn('Logo not loaded as base64, attempting to load...');
+            }
+            
+            // Save logo as base64 if available (even if it's just a path, save it for reference)
+            if (logoBase64) {
+                menuStructure.logoBase64 = logoBase64;
+            } else {
+                // If logoBase64 is empty, try to set a default path
+                menuStructure.logoBase64 = 'Sample/8KDVD_TS/ADV_OBJ/logo.png';
+            }
+            
+            return {
+                editor: {
+                    menuStructure: menuStructure
+                }
+            };
+        }
+
+        function loadStepData(data) {
+            if (data.editor && data.editor.menuStructure) {
+                menuStructure = data.editor.menuStructure;
+                
+                // Restore logoBase64 if it was saved
+                if (menuStructure.logoBase64) {
+                    logoBase64 = menuStructure.logoBase64;
+                }
+                
+                // Ensure "More titles" button is always present
+                const hasMoreTitles = menuStructure.mainButtons && menuStructure.mainButtons.some(btn => btn.id === 'moretitles');
+                if (!hasMoreTitles) {
+                    if (!menuStructure.mainButtons) menuStructure.mainButtons = [];
+                    menuStructure.mainButtons.push({
+                        id: 'moretitles',
+                        text: 'More titles',
+                        hasSubmenu: false,
+                        url: 'https://global.hddvd-revived.com',
+                        removable: false
+                    });
+                }
+                renderMainButtons();
+                updateSubmenuConfig();
+                if (menuStructure.logoText) {
+                    document.getElementById('logoText').value = menuStructure.logoText;
+                }
+                if (menuStructure.backgroundImage) {
+                    // Try to find matching background in selector
+                    const select = document.getElementById('backgroundSelect');
+                    for (let i = 0; i < select.options.length; i++) {
+                        if (select.options[i].value === menuStructure.backgroundImage || 
+                            select.options[i].value.includes(menuStructure.backgroundImage)) {
+                            select.selectedIndex = i;
+                            break;
+                        }
+                    }
+                }
+                updatePreview();
+            } else {
+                initializeMenu();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            initializeBackgrounds();
+            loadLogoAsBase64();
+            setTimeout(function() {
+                loadProjectData();
+                if (menuStructure.mainButtons.length === 0) {
+                    initializeMenu();
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>

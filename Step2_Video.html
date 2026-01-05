@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Step 2: Video - 8KDVD Disc Builder</title>
+    <link rel="stylesheet" href="builder_common.css">
+</head>
+<body>
+    <script src="builder_common.js"></script>
+    <script>
+        document.write(createMenuBar());
+    </script>
+    <div class="wrapper">
+    <div class="container">
+        <div class="header">
+            <h1>Step 2: Video Configuration</h1>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: 33.33%;"></div>
+        </div>
+
+        <div class="step-content">
+            <form id="videoForm">
+                <div class="form-group">
+                    <label for="payloadName">Payload Base Name *</label>
+                    <input type="text" id="payloadName" name="payloadName" required value="PAYLOAD_01">
+                </div>
+                <div class="form-group">
+                    <label>Available Video Qualities</label>
+                    <div class="quality-options">
+                        <div class="quality-option">
+                            <input type="checkbox" id="quality8K" name="qualities" value="EVO8" checked>
+                            <label for="quality8K">8K (EVO8)</label>
+                        </div>
+                        <div class="quality-option">
+                            <input type="checkbox" id="quality4K" name="qualities" value="EVO4" checked>
+                            <label for="quality4K">4K (EVO4)</label>
+                        </div>
+                        <div class="quality-option">
+                            <input type="checkbox" id="qualityHD" name="qualities" value="EVOH" checked>
+                            <label for="qualityHD">1080p (EVOH)</label>
+                        </div>
+                        <div class="quality-option">
+                            <input type="checkbox" id="quality3D" name="qualities" value="3D4">
+                            <label for="quality3D">3D 4K (3D4)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="defaultQuality">Default Quality *</label>
+                    <select id="defaultQuality" name="defaultQuality" required>
+                        <option value="8K">8K</option>
+                        <option value="4K">4K</option>
+                        <option value="HD" selected>1080p (HD)</option>
+                        <option value="3D">3D</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="introVideo">Intro Video (Optional)</label>
+                    <input type="text" id="introVideo" name="introVideo" placeholder="e.g., INTRO.EVOH">
+                </div>
+            </form>
+        </div>
+
+        <div class="navigation">
+            <button type="button" class="btn btn-secondary" onclick="window.location.href='Step1_Certificate.html'">Previous</button>
+            <button type="button" class="btn btn-secondary" onclick="loadProject()">Load Project</button>
+            <div style="flex: 1;"></div>
+            <button type="button" class="btn btn-primary" onclick="saveAndNext()">Next Step</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        function saveAndNext() {
+            const qualities = document.querySelectorAll('input[name="qualities"]:checked');
+            if (qualities.length === 0) {
+                alert('Please select at least one video quality');
+                return;
+            }
+            if (document.getElementById('videoForm').checkValidity()) {
+                saveStepData(2, gatherStepData());
+                window.location.href = 'Step3_Chapters.html';
+            } else {
+                document.getElementById('videoForm').reportValidity();
+            }
+        }
+
+        function gatherStepData() {
+            const qualities = Array.from(document.querySelectorAll('input[name="qualities"]:checked')).map(cb => cb.value);
+            return {
+                video: {
+                    payloadName: document.getElementById('payloadName').value,
+                    qualities: qualities,
+                    defaultQuality: document.getElementById('defaultQuality').value,
+                    introVideo: document.getElementById('introVideo').value
+                }
+            };
+        }
+
+        function loadStepData(data) {
+            if (data.video) {
+                const v = data.video;
+                document.getElementById('payloadName').value = v.payloadName || 'PAYLOAD_01';
+                document.getElementById('defaultQuality').value = v.defaultQuality || 'HD';
+                document.getElementById('introVideo').value = v.introVideo || '';
+                if (v.qualities) {
+                    document.querySelectorAll('input[name="qualities"]').forEach(cb => {
+                        cb.checked = v.qualities.includes(cb.value);
+                    });
+                }
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            loadProjectData();
+        });
+    </script>
+</body>
+</html>

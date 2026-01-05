@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Step 1: Certificate - 8KDVD Disc Builder</title>
+    <link rel="stylesheet" href="builder_common.css">
+</head>
+<body>
+    <script src="builder_common.js"></script>
+    <script>
+        document.write(createMenuBar());
+    </script>
+    <div class="wrapper">
+    <div class="container">
+        <div class="header">
+            <h1>Step 1: Certificate Information</h1>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" style="width: 16.66%;"></div>
+        </div>
+
+        <div class="step-content">
+            <form id="certificateForm">
+                <div class="form-group">
+                    <label for="certTitle">Title *</label>
+                    <input type="text" id="certTitle" name="certTitle" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="certYear">Year *</label>
+                        <input type="number" id="certYear" name="certYear" required min="1900" max="2100">
+                    </div>
+                    <div class="form-group">
+                        <label for="certBudget">Budget</label>
+                        <input type="text" id="certBudget" name="certBudget">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="certStudio">Studio *</label>
+                        <input type="text" id="certStudio" name="certStudio" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="certDirector">Director *</label>
+                        <input type="text" id="certDirector" name="certDirector" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="certProducer">Producer</label>
+                    <input type="text" id="certProducer" name="certProducer">
+                </div>
+                <div class="form-group">
+                    <label>Official Links</label>
+                    <div class="fixed-links">
+                        <div class="link-item">
+                            <label>Official Website:</label>
+                            <input type="url" id="linkWebsite" placeholder="https://...">
+                        </div>
+                        <div class="link-item">
+                            <label>Twitter:</label>
+                            <input type="url" id="linkTwitter" placeholder="https://twitter.com/...">
+                        </div>
+                        <div class="link-item">
+                            <label>Facebook:</label>
+                            <input type="url" id="linkFacebook" placeholder="https://www.facebook.com/...">
+                        </div>
+                        <div class="link-item">
+                            <label>YouTube:</label>
+                            <input type="url" id="linkYouTube" placeholder="https://www.youtube.com/...">
+                        </div>
+                        <div class="link-item">
+                            <label>TMDB:</label>
+                            <input type="url" id="linkTMDB" placeholder="https://www.themoviedb.org/...">
+                        </div>
+                        <div class="link-item">
+                            <label>SnipeSearch Movies:</label>
+                            <input type="url" id="linkSnipeSearch" placeholder="https://movies.snipesearch.co.uk/...">
+                        </div>
+                        <div class="link-item">
+                            <label>SnipeSocial:</label>
+                            <input type="url" id="linkSnipeSocial" placeholder="https://...">
+                        </div>
+                        <div class="link-item">
+                            <label>IMDb:</label>
+                            <input type="url" id="linkIMDb" placeholder="https://www.imdb.com/...">
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="navigation">
+            <button type="button" class="btn btn-secondary" onclick="loadProject()">Load Project</button>
+            <div style="flex: 1;"></div>
+            <button type="button" class="btn btn-primary" onclick="saveAndNext()">Next Step</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        function saveAndNext() {
+            if (document.getElementById('certificateForm').checkValidity()) {
+                saveStepData(1, gatherStepData());
+                window.location.href = 'Step2_Video.html';
+            } else {
+                document.getElementById('certificateForm').reportValidity();
+            }
+        }
+
+        function gatherStepData() {
+            return {
+                certificate: {
+                    title: document.getElementById('certTitle').value,
+                    year: document.getElementById('certYear').value,
+                    studio: document.getElementById('certStudio').value,
+                    director: document.getElementById('certDirector').value,
+                    producer: document.getElementById('certProducer').value,
+                    budget: document.getElementById('certBudget').value,
+                    links: {
+                        website: document.getElementById('linkWebsite').value,
+                        twitter: document.getElementById('linkTwitter').value,
+                        facebook: document.getElementById('linkFacebook').value,
+                        youtube: document.getElementById('linkYouTube').value,
+                        tmdb: document.getElementById('linkTMDB').value,
+                        snipesearch: document.getElementById('linkSnipeSearch').value,
+                        snipesocial: document.getElementById('linkSnipeSocial').value,
+                        imdb: document.getElementById('linkIMDb').value
+                    }
+                }
+            };
+        }
+
+        function loadStepData(data) {
+            console.log('Step1 loadStepData called with:', data);
+            if (data && data.certificate) {
+                const c = data.certificate;
+                const titleEl = document.getElementById('certTitle');
+                const yearEl = document.getElementById('certYear');
+                const studioEl = document.getElementById('certStudio');
+                const directorEl = document.getElementById('certDirector');
+                const producerEl = document.getElementById('certProducer');
+                const budgetEl = document.getElementById('certBudget');
+                
+                if (titleEl) titleEl.value = c.title || '';
+                if (yearEl) yearEl.value = c.year || '';
+                if (studioEl) studioEl.value = c.studio || '';
+                if (directorEl) directorEl.value = c.director || '';
+                if (producerEl) producerEl.value = c.producer || '';
+                if (budgetEl) budgetEl.value = c.budget || '';
+                
+                if (c.links) {
+                    const websiteEl = document.getElementById('linkWebsite');
+                    const twitterEl = document.getElementById('linkTwitter');
+                    const facebookEl = document.getElementById('linkFacebook');
+                    const youtubeEl = document.getElementById('linkYouTube');
+                    const tmdbEl = document.getElementById('linkTMDB');
+                    const snipesearchEl = document.getElementById('linkSnipeSearch');
+                    const snipesocialEl = document.getElementById('linkSnipeSocial');
+                    const imdbEl = document.getElementById('linkIMDb');
+                    
+                    if (websiteEl) websiteEl.value = c.links.website || '';
+                    if (twitterEl) twitterEl.value = c.links.twitter || '';
+                    if (facebookEl) facebookEl.value = c.links.facebook || '';
+                    if (youtubeEl) youtubeEl.value = c.links.youtube || '';
+                    if (tmdbEl) tmdbEl.value = c.links.tmdb || '';
+                    if (snipesearchEl) snipesearchEl.value = c.links.snipesearch || '';
+                    if (snipesocialEl) snipesocialEl.value = c.links.snipesocial || '';
+                    if (imdbEl) imdbEl.value = c.links.imdb || '';
+                }
+                console.log('Step1 data loaded successfully');
+            } else {
+                console.warn('No certificate data found in:', data);
+            }
+        }
+
+        // Load on page load
+        window.addEventListener('DOMContentLoaded', function() {
+            // Small delay to ensure DOM is fully ready
+            setTimeout(function() {
+                loadProjectData();
+            }, 100);
+        });
+    </script>
+</body>
+</html>
